@@ -38,7 +38,7 @@
     <text x="72" y="18" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="12" font-weight="600">Workers + D1 + KV</text>
 
     <rect x="160" y="0" width="144" height="28" rx="8" fill="#06b6d4" fill-opacity="0.12" stroke="#06b6d4" stroke-opacity="0.3"/>
-    <text x="232" y="18" text-anchor="middle" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="12" font-weight="600">Geo-Routing & TTL</text>
+    <text x="232" y="18" text-anchor="middle" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="12" font-weight="600">Geo-Routing &amp; TTL</text>
 
     <rect x="320" y="0" width="156" height="28" rx="8" fill="#6366f1" fill-opacity="0.12" stroke="#6366f1" stroke-opacity="0.3"/>
     <text x="398" y="18" text-anchor="middle" fill="#818cf8" font-family="ui-monospace, monospace" font-size="12" font-weight="600">Real-time Telemetry</text>
