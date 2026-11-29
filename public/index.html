@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelf — 我的网站架子</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='20' width='24' height='3' rx='1.5' fill='%233f6212'/%3E%3Crect x='7' y='10' width='5' height='10' rx='1' fill='%233f6212'/%3E%3Crect x='14' y='7' width='5' height='13' rx='1' fill='%2365a30d'/%3E%3Crect x='21' y='12' width='4' height='8' rx='1' fill='%233f6212'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="logo"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="20" width="24" height="3" rx="1.5"/><rect x="7" y="10" width="5" height="10" rx="1"/><rect x="14" y="7" width="5" height="13" rx="1"/><rect x="21" y="12" width="4" height="8" rx="1"/></svg>Shelf<span>.</span></div>
+  <div class="count" id="count"></div>
+  <div class="spacer"></div>
+  <input type="search" id="q" placeholder="搜索网站…  (Ctrl+K)" autocomplete="off">
+  <select id="sort" title="排序">
+    <option value="new">最新在前</option>
+    <option value="old">最旧在前</option>
+    <option value="name">名称 A–Z</option>
+  </select>
+  <button id="addBtn">+ 添加</button>
+  <button id="exportBtn" title="导出备份">导出</button>
+  <button id="importBtn" title="从 JSON 导入">导入</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <button id="langBtn" title="切换语言 / Switch language">EN</button>
+  <button id="themeBtn" title="切换深色 / 浅色">◐</button>
+</header>
+<main>
+  <form id="addForm">
+    <input type="text" id="fTitle" placeholder="名字（比如：Tuta 邮箱）" required>
+    <input type="url" id="fUrl" placeholder="网址（https://…）" required>
+    <input type="text" id="fSlug" placeholder="短码（可空，自动生成）" pattern="[a-z0-9-]{1,32}">
+    <button type="submit" class="primary" id="saveBtn">保存</button>
+    <button type="button" id="addCancel">取消</button>
+  </form>
+  <div id="grid"></div>
+</main>
+<div id="login">
+  <h2>Shelf</h2>
+  <p id="loginSub" style="color:var(--muted); margin-top:6px;">输入管理口令（SHELF_TOKEN）</p>
+  <input type="password" id="tokenInput" placeholder="口令" autocomplete="off">
+  <button class="primary" id="loginBtn" style="width:100%;">进入</button>
+</div>
+<div id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
