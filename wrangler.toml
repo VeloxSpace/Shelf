@@ -1,13 +1,27 @@
 name = "shelf"
-main = "worker.js"
-compatibility_date = "2026-11-29"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
 
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = true
 
+[observability]
+enabled = true
+
+# D1 主数据库 (部署前请替换为你的 Cloudflare D1 database_id)
 [[d1_databases]]
 binding = "DB"
 database_name = "shelf"
 database_id = "0549c9bd-87e0-4216-a991-cd831f58c850"
+migrations_dir = "migrations"
+
+# KV 边缘高速缓存 (部署前请替换为你的 Cloudflare KV namespace id)
+[[kv_namespaces]]
+binding = "KV"
+id = "99bd56da29d24bd4a436fe3258e4bd01"
+
+# 可选：R2 存储桶，用于一键导出全量 JSON 灾难恢复备份
+# [[r2_buckets]]
+# binding = "BACKUP_BUCKET"
+# bucket_name = "shelf-backups"

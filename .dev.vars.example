@@ -1,2 +1,1 @@
-PASSWORD="set-a-local-password"
-SESSION_SECRET="replace-with-a-long-random-secret"
+ADMIN_TOKEN="换成你自己的强口令"

@@ -1,0 +1,299 @@
+import { Hono } from 'hono';
+import { Bindings } from './index';
+import { CachedLink } from './edge';
+
+export const apiRoutes = new Hono<{ Bindings: Bindings }>();
+
+const RESERVED_SLUGS = new Set(['admin', 'api', 'logo']);
+const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+function generateRandomSlug(length = 7): string {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += ALPHABET[bytes[i] % ALPHABET.length];
+  }
+  return result;
+}
+
+function buildKvOptions(expiresAt: number | null, now: number): KVNamespacePutOptions {
+  if (!expiresAt) return {};
+  const ttl = expiresAt - now;
+  return ttl >= 60 ? { expirationTtl: ttl } : {};
+}
+
+// 获取短链列表（支持关键字检索与排序）
+apiRoutes.get('/links', async (c) => {
+  const q = c.req.query('q')?.trim();
+  const sort = c.req.query('sort') || 'newest';
+
+  let orderBy = 'created_at DESC';
+  if (sort === 'az') orderBy = 'slug ASC';
+  else if (sort === 'za') orderBy = 'slug DESC';
+  else if (sort === 'clicks') orderBy = 'clicks DESC';
+
+  if (q) {
+    const pattern = `%${q}%`;
+    const { results } = await c.env.DB.prepare(
+      `SELECT * FROM links WHERE slug LIKE ? OR target_url LIKE ? OR remark LIKE ? ORDER BY ${orderBy} LIMIT 300`
+    )
+      .bind(pattern, pattern, pattern)
+      .all();
+    return c.json({ links: results });
+  }
+
+  const { results } = await c.env.DB.prepare(
+    `SELECT * FROM links ORDER BY ${orderBy} LIMIT 300`
+  ).all();
+  return c.json({ links: results });
+});
+
+// 创建新短链（普通 INSERT 防止碰撞覆盖，随机短码碰撞自动重试）
+apiRoutes.post('/links', async (c) => {
+  const body = await c.req.json();
+  const target_url = String(body.target_url || '').trim();
+  if (!/^https?:\/\//i.test(target_url)) {
+    return c.text('Invalid URL: must start with http:// or https://', 400);
+  }
+
+  const rawSlug = String(body.slug || '').trim();
+  if (rawSlug && !/^[a-zA-Z0-9_-]+$/.test(rawSlug)) {
+    return c.text('Slug can only contain letters, numbers, underscores, and hyphens', 400);
+  }
+
+  const isCustom = Boolean(rawSlug);
+  const remark = String(body.remark || '').trim();
+  const password = String(body.password || '').trim();
+  const ttlHours = body.ttl_hours ? Number(body.ttl_hours) : 0;
+  const now = Math.floor(Date.now() / 1000);
+  const expires_at = ttlHours > 0 ? now + Math.floor(ttlHours * 3600) : null;
+
+  let parsedGeo: Record<string, string> = {};
+  try {
+    if (body.geo_rules && String(body.geo_rules).trim()) {
+      parsedGeo = JSON.parse(String(body.geo_rules));
+    }
+  } catch {
+    return c.text('Invalid Geo-Routing JSON format', 400);
+  }
+
+  const geoStr = JSON.stringify(parsedGeo);
+  let finalSlug = '';
+  const maxAttempts = isCustom ? 1 : 6;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const candidate = isCustom ? rawSlug : generateRandomSlug(7);
+    if (RESERVED_SLUGS.has(candidate.toLowerCase())) {
+      if (isCustom) return c.text('Reserved system slug', 400);
+      continue;
+    }
+
+    try {
+      await c.env.DB.prepare(
+        `INSERT INTO links (slug, target_url, remark, password, geo_rules, expires_at, clicks, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, ?)`
+      )
+        .bind(candidate, target_url, remark, password, geoStr, expires_at, now)
+        .run();
+      finalSlug = candidate;
+      break;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('UNIQUE') || msg.includes('PRIMARY KEY')) {
+        if (isCustom) {
+          return c.text(`Slug "/${candidate}" already exists`, 409);
+        }
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  if (!finalSlug) {
+    return c.text('Failed to allocate unique slug after retries', 500);
+  }
+
+  const cachePayload: CachedLink = {
+    target_url,
+    password,
+    geo_rules: parsedGeo,
+    expires_at,
+  };
+  await c.env.KV.put(`link:${finalSlug}`, JSON.stringify(cachePayload), buildKvOptions(expires_at, now));
+
+  return c.json({ ok: true, slug: finalSlug });
+});
+
+// 编辑现有短链（保留原始 created_at 与 clicks）
+apiRoutes.put('/links/:slug', async (c) => {
+  const slug = c.req.param('slug');
+  const existing = await c.env.DB.prepare('SELECT created_at, expires_at FROM links WHERE slug = ?')
+    .bind(slug)
+    .first<{ created_at: number; expires_at: number | null }>();
+
+  if (!existing) {
+    return c.text('Short link not found', 404);
+  }
+
+  const body = await c.req.json();
+  const target_url = String(body.target_url || '').trim();
+  if (!/^https?:\/\//i.test(target_url)) {
+    return c.text('Invalid URL: must start with http:// or https://', 400);
+  }
+
+  const remark = String(body.remark || '').trim();
+  const password = String(body.password || '').trim();
+  const ttlHours = body.ttl_hours ? Number(body.ttl_hours) : 0;
+  const now = Math.floor(Date.now() / 1000);
+  const expires_at =
+    body.clear_ttl ? null : ttlHours > 0 ? now + Math.floor(ttlHours * 3600) : (body.expires_at ?? existing.expires_at ?? null);
+
+  let parsedGeo: Record<string, string> = {};
+  try {
+    if (body.geo_rules && String(body.geo_rules).trim()) {
+      parsedGeo = JSON.parse(String(body.geo_rules));
+    }
+  } catch {
+    return c.text('Invalid Geo-Routing JSON format', 400);
+  }
+
+  await c.env.DB.prepare(
+    `UPDATE links
+     SET target_url = ?, remark = ?, password = ?, geo_rules = ?, expires_at = ?
+     WHERE slug = ?`
+  )
+    .bind(target_url, remark, password, JSON.stringify(parsedGeo), expires_at, slug)
+    .run();
+
+  const cachePayload: CachedLink = {
+    target_url,
+    password,
+    geo_rules: parsedGeo,
+    expires_at,
+  };
+  await c.env.KV.put(`link:${slug}`, JSON.stringify(cachePayload), buildKvOptions(expires_at, now));
+
+  return c.json({ ok: true, slug });
+});
+
+// 删除单条或批量删除短链 (D1 + KV 双删)
+apiRoutes.delete('/links/:slug', async (c) => {
+  const slug = c.req.param('slug');
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM links WHERE slug = ?').bind(slug),
+    c.env.DB.prepare('DELETE FROM click_logs WHERE slug = ?').bind(slug),
+  ]);
+  await c.env.KV.delete(`link:${slug}`);
+  return c.json({ ok: true });
+});
+
+apiRoutes.post('/links/batch-delete', async (c) => {
+  const body = await c.req.json();
+  const slugs: string[] = Array.isArray(body.slugs) ? body.slugs.map(String) : [];
+  if (!slugs.length) return c.json({ ok: true, deleted: 0 });
+
+  const stmts: D1PreparedStatement[] = [];
+  for (const slug of slugs) {
+    stmts.push(c.env.DB.prepare('DELETE FROM links WHERE slug = ?').bind(slug));
+    stmts.push(c.env.DB.prepare('DELETE FROM click_logs WHERE slug = ?').bind(slug));
+  }
+  await c.env.DB.batch(stmts);
+  await Promise.all(slugs.map((s) => c.env.KV.delete(`link:${s}`)));
+
+  return c.json({ ok: true, deleted: slugs.length });
+});
+
+// 获取单条短链的访客明细日志
+apiRoutes.get('/stats/:slug', async (c) => {
+  const slug = c.req.param('slug');
+  const { results } = await c.env.DB.prepare(
+    'SELECT country, city, asn, ip_hash, referer, user_agent, created_at FROM click_logs WHERE slug = ? ORDER BY created_at DESC LIMIT 50'
+  )
+    .bind(slug)
+    .all();
+  return c.json({ logs: results });
+});
+
+// 全局聚合分析数据（供“分析”与“即时”标签页使用）
+apiRoutes.get('/analytics', async (c) => {
+  const now = Math.floor(Date.now() / 1000);
+  const since24h = now - 86400;
+
+  const [totals, topLinks, countries, recentLogs] = await Promise.all([
+    c.env.DB.prepare('SELECT COUNT(*) as total_links, COALESCE(SUM(clicks), 0) as total_clicks FROM links').first<{ total_links: number; total_clicks: number }>(),
+    c.env.DB.prepare('SELECT slug, target_url, remark, clicks FROM links ORDER BY clicks DESC LIMIT 8').all(),
+    c.env.DB.prepare('SELECT country, COUNT(*) as count FROM click_logs GROUP BY country ORDER BY count DESC LIMIT 10').all(),
+    c.env.DB.prepare('SELECT slug, country, city, asn, ip_hash, referer, user_agent, created_at FROM click_logs WHERE created_at >= ? ORDER BY created_at DESC LIMIT 40').bind(since24h).all()
+  ]);
+
+  return c.json({
+    total_links: totals?.total_links ?? 0,
+    total_clicks: totals?.total_clicks ?? 0,
+    top_links: topLinks.results,
+    countries: countries.results,
+    recent_logs: recentLogs.results
+  });
+});
+
+// 导出全量 JSON 快照（若绑定了 R2 则同步归档至 R2）
+apiRoutes.post('/backup', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT * FROM links ORDER BY created_at DESC').all();
+  const snapshot = JSON.stringify(
+    { exported_at: new Date().toISOString(), count: results.length, links: results },
+    null,
+    2
+  );
+
+  if (c.env.BACKUP_BUCKET) {
+    const key = `backups/shelf-links-${Date.now()}.json`;
+    await c.env.BACKUP_BUCKET.put(key, snapshot, {
+      httpMetadata: { contentType: 'application/json' },
+    });
+  }
+
+  return c.json({ ok: true, count: results.length, snapshot: JSON.parse(snapshot) });
+});
+
+// 导入 JSON 快照恢复数据
+apiRoutes.post('/import', async (c) => {
+  const body = await c.req.json();
+  const items = Array.isArray(body.links) ? body.links : [];
+  if (!items.length) return c.text('No valid links array found in JSON', 400);
+
+  const now = Math.floor(Date.now() / 1000);
+  let imported = 0;
+
+  for (const item of items) {
+    const slug = String(item.slug || '').trim();
+    const target_url = String(item.target_url || '').trim();
+    if (!slug || !/^[a-zA-Z0-9_-]+$/.test(slug) || RESERVED_SLUGS.has(slug.toLowerCase())) continue;
+    if (!/^https?:\/\//i.test(target_url)) continue;
+
+    const remark = String(item.remark || '');
+    const password = String(item.password || '');
+    const geo_rules = typeof item.geo_rules === 'string' ? item.geo_rules : JSON.stringify(item.geo_rules || {});
+    const expires_at = item.expires_at ? Number(item.expires_at) : null;
+    const clicks = item.clicks ? Number(item.clicks) : 0;
+    const created_at = item.created_at ? Number(item.created_at) : now;
+
+    const result = await c.env.DB.prepare(
+      `INSERT OR IGNORE INTO links (slug, target_url, remark, password, geo_rules, expires_at, clicks, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+      .bind(slug, target_url, remark, password, geo_rules, expires_at, clicks, created_at)
+      .run();
+    if ((result.meta?.changes ?? 0) === 0) continue;
+
+    const cachePayload: CachedLink = {
+      target_url,
+      password,
+      geo_rules: JSON.parse(geo_rules || '{}'),
+      expires_at,
+    };
+    await c.env.KV.put(`link:${slug}`, JSON.stringify(cachePayload), buildKvOptions(expires_at, now));
+    imported++;
+  }
+
+  return c.json({ ok: true, imported });
+});
