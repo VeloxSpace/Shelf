@@ -10,7 +10,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "shelf"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "0549c9bd-87e0-4216-a991-cd831f58c850"
 
 # Admin token is NOT stored here. Set it with:
 #   npx wrangler secret put SHELF_TOKEN
