@@ -18,15 +18,8 @@ const app = new Hono<{ Bindings: Bindings }>();
 // 公开落地页 (首页)
 app.get('/', (c) => c.html(renderLandingPage()));
 
-// 静态资源直通 (/logo.svg, /banner.svg 等)
+// 静态资源直通 (/logo.svg 等)
 app.get('/logo.svg', async (c) => {
-  if (c.env.ASSETS) {
-    return c.env.ASSETS.fetch(c.req.raw);
-  }
-  return c.notFound();
-});
-
-app.get('/banner.svg', async (c) => {
   if (c.env.ASSETS) {
     return c.env.ASSETS.fetch(c.req.raw);
   }

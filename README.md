@@ -26,7 +26,7 @@
 
   <br />
 
-  <img src="./public/banner.svg" alt="Shelf Edge ShortLink Preview" width="100%" />
+  <img src="./public/screenshot.png" alt="Shelf Admin Console" width="100%" />
 </div>
 
 <br />
