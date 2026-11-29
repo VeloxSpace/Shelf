@@ -61,17 +61,17 @@ export function renderAdminUI(): string {
 
   <div class="relative z-10 max-w-6xl mx-auto space-y-5">
     <!-- 顶部品牌与全局控制栏 -->
-    <header class="glass-panel border rounded-2xl p-4 md:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
+    <header class="glass-panel border rounded-2xl p-5 md:px-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
           <a href="/" class="flex items-center gap-3 group">
-            <img src="/logo.svg" alt="Shelf" class="w-10 h-10 shrink-0 group-hover:scale-105 transition" />
+            <img src="/logo.svg" alt="Shelf" class="w-12 h-12 shrink-0 group-hover:scale-105 transition" />
             <div>
               <div class="flex items-center gap-2">
-                <h1 class="text-lg font-bold tracking-tight" style="color: var(--accent)">Shelf</h1>
+                <h1 class="text-2xl font-bold tracking-tight" style="color: var(--accent)">Shelf</h1>
                 <span class="text-[11px] font-mono px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">EDGE</span>
               </div>
-              <p id="subtitle" class="text-xs opacity-70 mt-0.5"></p>
+              <p id="subtitle" class="text-sm opacity-70 mt-0.5"></p>
             </div>
           </a>
         </div>
@@ -79,25 +79,25 @@ export function renderAdminUI(): string {
 
       <!-- 导航三标签：连结 / 分析 / 即时 -->
       <nav class="flex items-center gap-1 bg-black/25 p-1 rounded-xl border border-zinc-700/40 self-start lg:self-auto">
-        <button id="tabLinksBtn" onclick="switchTab('links')" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"></button>
-        <button id="tabAnalyticsBtn" onclick="switchTab('analytics')" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"></button>
-        <button id="tabRealtimeBtn" onclick="switchTab('realtime')" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"></button>
+        <button id="tabLinksBtn" onclick="switchTab('links')" class="px-5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer"></button>
+        <button id="tabAnalyticsBtn" onclick="switchTab('analytics')" class="px-5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer"></button>
+        <button id="tabRealtimeBtn" onclick="switchTab('realtime')" class="px-5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer"></button>
       </nav>
 
       <!-- 右侧工具：主题、双语、导入导出、Token -->
       <div class="flex flex-wrap items-center gap-2">
-        <button onclick="toggleThemeDrawer()" class="glass-panel border hover:opacity-80 rounded-lg px-2.5 py-1.5 text-xs flex items-center gap-1 transition cursor-pointer">
+        <button onclick="toggleThemeDrawer()" class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm flex items-center gap-1 transition cursor-pointer">
           <span>🎨</span><span id="themeBtnText"></span>
         </button>
-        <button onclick="toggleLang()" class="glass-panel border hover:opacity-80 rounded-lg px-2.5 py-1.5 text-xs transition cursor-pointer">
+        <button onclick="toggleLang()" class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm transition cursor-pointer">
           🌐 EN / 中文
         </button>
-        <button id="exportBtn" onclick="exportBackup()" class="glass-panel border hover:opacity-80 rounded-lg px-2.5 py-1.5 text-xs transition cursor-pointer"></button>
-        <label class="glass-panel border hover:opacity-80 rounded-lg px-2.5 py-1.5 text-xs transition cursor-pointer">
+        <button id="exportBtn" onclick="exportBackup()" class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm transition cursor-pointer"></button>
+        <label class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm transition cursor-pointer">
           <span id="importBtnText"></span>
           <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
         </label>
-        <input id="tokenInput" type="password" class="bg-black/35 border border-zinc-700/70 rounded-lg px-3 py-1.5 text-xs font-mono w-40 focus:outline-none focus:border-emerald-500" />
+        <input id="tokenInput" type="password" class="bg-black/35 border border-zinc-700/70 rounded-lg px-3.5 py-2 text-sm font-mono w-52 focus:outline-none focus:border-emerald-500" />
       </div>
     </header>
 
@@ -105,72 +105,72 @@ export function renderAdminUI(): string {
     <section id="themeDrawer" class="glass-panel border rounded-2xl p-4 hidden space-y-3 shadow-lg">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-2">
-          <span id="labelPreset" class="text-xs opacity-75"></span>
-          <button onclick="applyPreset('obsidian')" class="px-2.5 py-1 rounded text-xs bg-zinc-900 text-emerald-400 border border-zinc-700 cursor-pointer">Obsidian 暗夜</button>
-          <button onclick="applyPreset('cyber')" class="px-2.5 py-1 rounded text-xs bg-slate-900 text-cyan-400 border border-slate-700 cursor-pointer">Cyber 深海</button>
-          <button onclick="applyPreset('matrix')" class="px-2.5 py-1 rounded text-xs bg-black text-green-400 border border-green-900 cursor-pointer">Matrix 矩阵</button>
-          <button onclick="applyPreset('light')" class="px-2.5 py-1 rounded text-xs bg-zinc-100 text-zinc-900 border border-zinc-300 cursor-pointer">Titanium 钛白</button>
+          <span id="labelPreset" class="text-sm opacity-75"></span>
+          <button onclick="applyPreset('obsidian')" class="px-3 py-1.5 rounded text-sm bg-zinc-900 text-emerald-400 border border-zinc-700 cursor-pointer">Obsidian 暗夜</button>
+          <button onclick="applyPreset('cyber')" class="px-3 py-1.5 rounded text-sm bg-slate-900 text-cyan-400 border border-slate-700 cursor-pointer">Cyber 深海</button>
+          <button onclick="applyPreset('matrix')" class="px-3 py-1.5 rounded text-sm bg-black text-green-400 border border-green-900 cursor-pointer">Matrix 矩阵</button>
+          <button onclick="applyPreset('light')" class="px-3 py-1.5 rounded text-sm bg-zinc-100 text-zinc-900 border border-zinc-300 cursor-pointer">Titanium 钛白</button>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <span id="labelPattern" class="text-xs opacity-75"></span>
-          <button onclick="applyPattern('bg-pattern-grid')" class="px-2 py-1 rounded text-xs border border-zinc-600/50 cursor-pointer">Grid 网格</button>
-          <button onclick="applyPattern('bg-pattern-dots')" class="px-2 py-1 rounded text-xs border border-zinc-600/50 cursor-pointer">Dots 点阵</button>
-          <button onclick="applyPattern('bg-pattern-aurora')" class="px-2 py-1 rounded text-xs border border-zinc-600/50 cursor-pointer">Aurora 极光</button>
-          <button onclick="applyPattern('')" class="px-2 py-1 rounded text-xs border border-zinc-600/50 cursor-pointer">Clean 纯净</button>
+          <span id="labelPattern" class="text-sm opacity-75"></span>
+          <button onclick="applyPattern('bg-pattern-grid')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 cursor-pointer">Grid 网格</button>
+          <button onclick="applyPattern('bg-pattern-dots')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 cursor-pointer">Dots 点阵</button>
+          <button onclick="applyPattern('bg-pattern-aurora')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 cursor-pointer">Aurora 极光</button>
+          <button onclick="applyPattern('')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 cursor-pointer">Clean 纯净</button>
         </div>
       </div>
       <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-zinc-700/40">
-        <input id="customBgUrl" type="url" class="flex-1 bg-black/30 border border-zinc-700/60 rounded-lg px-3 py-1.5 text-xs focus:outline-none" />
-        <button id="applyBgBtn" onclick="applyCustomBg()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-950 cursor-pointer" style="background-color: var(--accent)"></button>
-        <button id="clearBgBtn" onclick="clearCustomBg()" class="px-3 py-1.5 rounded-lg text-xs border border-zinc-600/60 cursor-pointer"></button>
+        <input id="customBgUrl" type="url" class="flex-1 bg-black/30 border border-zinc-700/60 rounded-lg px-3.5 py-2 text-sm focus:outline-none" />
+        <button id="applyBgBtn" onclick="applyCustomBg()" class="px-4 py-2 rounded-lg text-sm font-bold text-zinc-950 cursor-pointer" style="background-color: var(--accent)"></button>
+        <button id="clearBgBtn" onclick="clearCustomBg()" class="px-4 py-2 rounded-lg text-sm border border-zinc-600/60 cursor-pointer"></button>
       </div>
     </section>
 
     <!-- ==================== TAB 1: 连结 (Links 卡片网格) ==================== -->
     <div id="viewLinks" class="space-y-4">
       <!-- 顶部操作栏：创建连结按钮 + 排序 + 搜索 + 批量删除 -->
-      <div class="glass-panel border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="glass-panel border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
-          <button id="openCreateBtn" onclick="openFormModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-950 shadow-sm transition cursor-pointer" style="background-color: var(--accent)"></button>
-          <select id="sortSelect" onchange="loadLinks()" class="bg-black/30 border border-zinc-700/60 rounded-xl px-3 py-2 text-xs focus:outline-none">
+          <button id="openCreateBtn" onclick="openFormModal()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-zinc-950 shadow-sm transition cursor-pointer" style="background-color: var(--accent)"></button>
+          <select id="sortSelect" onchange="loadLinks()" class="bg-black/30 border border-zinc-700/60 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none">
             <option value="newest" id="optNewest"></option>
             <option value="az" id="optAz"></option>
             <option value="za" id="optZa"></option>
             <option value="clicks" id="optClicks"></option>
           </select>
-          <span id="totalBadge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400">0</span>
-          <button id="batchDelBtn" onclick="batchDelete()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/40 hover:bg-red-500/30 transition cursor-pointer"></button>
+          <span id="totalBadge" class="text-sm font-mono px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400">0</span>
+          <button id="batchDelBtn" onclick="batchDelete()" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-red-500/20 text-red-400 border border-red-500/40 hover:bg-red-500/30 transition cursor-pointer"></button>
         </div>
         <div class="flex items-center gap-2">
-          <input id="searchInput" type="text" oninput="debounceSearch()" class="bg-black/30 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-xs w-full sm:w-64 focus:outline-none focus:border-emerald-500" />
-          <button id="refreshBtn" onclick="loadLinks()" class="glass-panel border hover:opacity-80 px-3 py-2 rounded-xl text-xs transition cursor-pointer"></button>
+          <input id="searchInput" type="text" oninput="debounceSearch()" class="bg-black/30 border border-zinc-700/60 rounded-xl px-4 py-2.5 text-sm w-full sm:w-64 focus:outline-none focus:border-emerald-500" />
+          <button id="refreshBtn" onclick="loadLinks()" class="glass-panel border hover:opacity-80 px-4 py-2.5 rounded-xl text-sm transition cursor-pointer"></button>
         </div>
       </div>
 
       <!-- 卡片网格容器 -->
-      <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </div>
 
     <!-- ==================== TAB 2: 分析 (Analytics) ==================== -->
     <div id="viewAnalytics" class="hidden space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="glass-panel border rounded-2xl p-5">
-          <div id="statTotalLinksLabel" class="text-xs opacity-70"></div>
+          <div id="statTotalLinksLabel" class="text-sm opacity-70"></div>
           <div id="statTotalLinksVal" class="text-3xl font-extrabold font-mono mt-1" style="color: var(--accent)">0</div>
         </div>
         <div class="glass-panel border rounded-2xl p-5">
-          <div id="statTotalClicksLabel" class="text-xs opacity-70"></div>
+          <div id="statTotalClicksLabel" class="text-sm opacity-70"></div>
           <div id="statTotalClicksVal" class="text-3xl font-extrabold font-mono mt-1 text-cyan-400">0</div>
         </div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="glass-panel border rounded-2xl p-5 space-y-3">
           <h3 id="topLinksTitle" class="text-sm font-bold"></h3>
-          <div id="topLinksList" class="space-y-2 text-xs"></div>
+          <div id="topLinksList" class="space-y-2 text-sm"></div>
         </div>
         <div class="glass-panel border rounded-2xl p-5 space-y-3">
           <h3 id="topCountriesTitle" class="text-sm font-bold"></h3>
-          <div id="topCountriesList" class="space-y-2 text-xs"></div>
+          <div id="topCountriesList" class="space-y-2 text-sm"></div>
         </div>
       </div>
     </div>
@@ -183,9 +183,9 @@ export function renderAdminUI(): string {
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
             <span id="realtimeTitleText"></span>
           </h3>
-          <button onclick="loadAnalytics()" class="text-xs px-2.5 py-1 rounded-lg border border-zinc-600/60 cursor-pointer" id="realtimeRefreshBtn"></button>
+          <button onclick="loadAnalytics()" class="text-sm px-2.5 py-1 rounded-lg border border-zinc-600/60 cursor-pointer" id="realtimeRefreshBtn"></button>
         </div>
-        <div id="realtimeLogsList" class="space-y-2 text-xs"></div>
+        <div id="realtimeLogsList" class="space-y-2 text-sm"></div>
       </div>
     </div>
   </div>
@@ -198,7 +198,7 @@ export function renderAdminUI(): string {
         <button onclick="closeFormModal()" class="opacity-70 hover:opacity-100 text-sm px-2 cursor-pointer">✕</button>
       </div>
       <input type="hidden" id="editModeSlug" value="" />
-      <div class="space-y-3 text-xs">
+      <div class="space-y-3 text-sm">
         <div>
           <label id="lblTarget" class="block opacity-75 mb-1"></label>
           <input id="targetUrl" type="url" class="w-full bg-black/35 border border-zinc-700/70 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
@@ -229,8 +229,8 @@ export function renderAdminUI(): string {
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button id="cancelFormBtn" onclick="closeFormModal()" class="px-4 py-2 rounded-xl text-xs border border-zinc-600/60 cursor-pointer"></button>
-        <button id="submitFormBtn" onclick="submitLinkForm()" class="px-5 py-2 rounded-xl text-xs font-bold text-zinc-950 cursor-pointer" style="background-color: var(--accent)"></button>
+        <button id="cancelFormBtn" onclick="closeFormModal()" class="px-4 py-2 rounded-xl text-sm border border-zinc-600/60 cursor-pointer"></button>
+        <button id="submitFormBtn" onclick="submitLinkForm()" class="px-5 py-2 rounded-xl text-sm font-bold text-zinc-950 cursor-pointer" style="background-color: var(--accent)"></button>
       </div>
     </div>
   </div>
@@ -242,7 +242,7 @@ export function renderAdminUI(): string {
         <h3 id="modalTitle" class="text-sm font-bold" style="color: var(--accent)"></h3>
         <button onclick="closeModal()" class="opacity-70 hover:opacity-100 text-sm px-2 cursor-pointer">✕</button>
       </div>
-      <div id="modalContent" class="p-5 overflow-y-auto text-xs space-y-2"></div>
+      <div id="modalContent" class="p-5 overflow-y-auto text-sm space-y-2"></div>
     </div>
   </div>
 
@@ -542,7 +542,7 @@ export function renderAdminUI(): string {
       const t = i18n[lang];
       const grid = document.getElementById('cardsGrid');
       if (!tokenEl.value.trim()) {
-        grid.innerHTML = '<div class="col-span-full glass-panel border rounded-2xl p-10 text-center opacity-60 text-sm">' + escapeHtml(t.emptyAuth) + '</div>';
+        grid.innerHTML = '<div class="col-span-full glass-panel border rounded-2xl p-10 text-center opacity-60 text-base">' + escapeHtml(t.emptyAuth) + '</div>';
         return;
       }
       try {
@@ -553,7 +553,7 @@ export function renderAdminUI(): string {
         document.getElementById('totalBadge').textContent = String(cachedLinks.length);
 
         if (!cachedLinks.length) {
-          grid.innerHTML = '<div class="col-span-full glass-panel border rounded-2xl p-10 text-center opacity-60 text-sm">' + escapeHtml(t.emptyList) + '</div>';
+          grid.innerHTML = '<div class="col-span-full glass-panel border rounded-2xl p-10 text-center opacity-60 text-base">' + escapeHtml(t.emptyList) + '</div>';
           return;
         }
 
@@ -564,36 +564,36 @@ export function renderAdminUI(): string {
           const favicon = escapeHtml(getFaviconUrl(l.target_url));
           const isChecked = selectedSlugs.has(l.slug) ? 'checked' : '';
           const badges = [
-            l.password ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400">PWD</span>' : '',
-            l.expires_at ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">TTL</span>' : '',
-            (l.geo_rules && l.geo_rules !== '{}') ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">GEO</span>' : ''
+            l.password ? '<span class="text-xs px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400">PWD</span>' : '',
+            l.expires_at ? '<span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">TTL</span>' : '',
+            (l.geo_rules && l.geo_rules !== '{}') ? '<span class="text-xs px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">GEO</span>' : ''
           ].join('');
 
-          return '<div class="glass-panel border rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-emerald-500/50 transition shadow-md">' +
+          return '<div class="glass-panel border rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-emerald-500/50 transition shadow-md">' +
             '<div class="flex items-start justify-between gap-2">' +
               '<div class="flex items-center gap-2.5 min-w-0">' +
-                '<img src="' + favicon + '" onerror="this.onerror=null;this.src=\\'/logo.svg\\'" alt="" class="w-8 h-8 rounded-lg bg-black/30 p-1 shrink-0 object-contain border border-zinc-700/50" />' +
+                '<img src="' + favicon + '" onerror="this.onerror=null;this.src=\\'/logo.svg\\'" alt="" class="w-11 h-11 rounded-lg bg-black/30 p-1 shrink-0 object-contain border border-zinc-700/50" />' +
                 '<div class="min-w-0">' +
                   '<div class="flex items-center gap-1.5">' +
-                    '<a href="/' + safeSlug + '" target="_blank" class="font-mono font-bold text-sm truncate hover:underline" style="color: var(--accent)">/' + safeSlug + '</a>' +
-                    '<button onclick="copyUrl(\\'' + safeSlug + '\\')" title="' + escapeHtml(t.copied) + '" class="opacity-65 hover:opacity-100 text-xs cursor-pointer">📋</button>' +
+                    '<a href="/' + safeSlug + '" target="_blank" class="font-mono font-bold text-lg truncate hover:underline" style="color: var(--accent)">/' + safeSlug + '</a>' +
+                    '<button onclick="copyUrl(\\'' + safeSlug + '\\')" title="' + escapeHtml(t.copied) + '" class="opacity-65 hover:opacity-100 text-sm cursor-pointer">📋</button>' +
                   '</div>' +
-                  '<div class="text-xs opacity-70 truncate mt-0.5">' + safeRemark + '</div>' +
+                  '<div class="text-sm opacity-70 truncate mt-0.5">' + safeRemark + '</div>' +
                 '</div>' +
               '</div>' +
               '<!-- 右上角操作图标：复制链接、二维码、勾选 -->' +
               '<div class="flex items-center gap-1.5 shrink-0">' +
-                '<button onclick="copyUrl(\\'' + safeSlug + '\\')" title="Copy" class="p-1.5 rounded-lg hover:bg-white/10 text-xs opacity-75 hover:opacity-100 cursor-pointer">' +
-                  '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>' +
+                '<button onclick="copyUrl(\\'' + safeSlug + '\\')" title="Copy" class="p-2 rounded-lg hover:bg-white/10 text-sm opacity-75 hover:opacity-100 cursor-pointer">' +
+                  '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>' +
                 '</button>' +
-                '<button onclick="showQr(\\'' + safeSlug + '\\')" title="QR Code" class="p-1.5 rounded-lg hover:bg-white/10 text-xs opacity-75 hover:opacity-100 cursor-pointer">' +
-                  '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>' +
+                '<button onclick="showQr(\\'' + safeSlug + '\\')" title="QR Code" class="p-2 rounded-lg hover:bg-white/10 text-sm opacity-75 hover:opacity-100 cursor-pointer">' +
+                  '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>' +
                 '</button>' +
-                '<input type="checkbox" ' + isChecked + ' onchange="toggleSelectSlug(\\'' + safeSlug + '\\', this.checked)" class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer" />' +
+                '<input type="checkbox" ' + isChecked + ' onchange="toggleSelectSlug(\\'' + safeSlug + '\\', this.checked)" class="w-5 h-5 accent-emerald-500 rounded cursor-pointer" />' +
               '</div>' +
             '</div>' +
-            '<div class="text-xs opacity-60 truncate font-mono bg-black/20 px-2.5 py-1.5 rounded-lg">' + safeUrl + '</div>' +
-            '<div class="flex items-center justify-between pt-1 border-t border-zinc-700/35 text-[11px]">' +
+            '<div class="text-sm opacity-60 truncate font-mono bg-black/20 px-2.5 py-2 rounded-lg">' + safeUrl + '</div>' +
+            '<div class="flex items-center justify-between pt-1 border-t border-zinc-700/35 text-sm">' +
               '<div class="flex items-center gap-2 opacity-75 font-mono">' +
                 '<span>' + formatDate(l.created_at) + '</span>' +
                 '<span>•</span>' +
@@ -609,7 +609,7 @@ export function renderAdminUI(): string {
           '</div>';
         }).join('');
       } catch (e) {
-        grid.innerHTML = '<div class="col-span-full glass-panel border rounded-2xl p-6 text-center text-red-400 text-xs">' + escapeHtml(e.message) + '</div>';
+        grid.innerHTML = '<div class="col-span-full glass-panel border rounded-2xl p-6 text-center text-red-400 text-sm">' + escapeHtml(e.message) + '</div>';
       }
     }
 
@@ -717,7 +717,7 @@ export function renderAdminUI(): string {
       document.getElementById('modalContent').innerHTML =
         '<div class="flex flex-col items-center gap-4 py-4">' +
           '<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(url) + '" alt="QR Code" class="rounded-xl border border-zinc-700 p-2 bg-white" />' +
-          '<code class="text-xs px-3 py-1.5 rounded bg-black/40 border border-zinc-700 select-all">' + escapeHtml(url) + '</code>' +
+          '<code class="text-sm px-3 py-1.5 rounded bg-black/40 border border-zinc-700 select-all">' + escapeHtml(url) + '</code>' +
         '</div>';
       modal.classList.remove('hidden');
       modal.classList.add('flex');

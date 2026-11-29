@@ -13,7 +13,7 @@ export function renderLandingPage(): string {
   <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-zinc-100">
     <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
       <a href="/" class="flex items-center gap-2.5 font-bold text-lg tracking-tight">
-        <img src="/logo.svg" alt="Shelf" class="w-8 h-8" />
+        <img src="/logo.svg" alt="Shelf" class="w-8 h-8 rounded-lg" />
         <span>Shelf</span>
       </a>
       <div class="flex items-center gap-3">
@@ -147,7 +147,7 @@ export function renderLandingPage(): string {
   <!-- 页脚 -->
   <footer class="max-w-6xl mx-auto px-6 py-8 border-t border-zinc-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
     <div class="flex items-center gap-2">
-      <img src="/logo.svg" alt="Shelf" class="w-5 h-5" />
+      <img src="/logo.svg" alt="Shelf" class="w-5 h-5 rounded" />
       <span>© 2026 VeloxSpace. All rights reserved.</span>
     </div>
     <div class="flex items-center gap-5">

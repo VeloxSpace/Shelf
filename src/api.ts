@@ -4,7 +4,7 @@ import { CachedLink } from './edge';
 
 export const apiRoutes = new Hono<{ Bindings: Bindings }>();
 
-const RESERVED_SLUGS = new Set(['admin', 'api', 'logo']);
+const RESERVED_SLUGS = new Set(['admin', 'api', 'logo', 'banner']);
 const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
 function generateRandomSlug(length = 7): string {
