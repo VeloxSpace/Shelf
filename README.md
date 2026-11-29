@@ -86,7 +86,7 @@ Copy the generated `database_id` and `id` into `wrangler.toml`.
    - **Build command:** `npm install`
    - **Deploy command:** `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`
 4. Navigate to **Settings → Variables and Secrets** and add an encrypted secret:
-   - `ADMIN_TOKEN`: Your high-entropy admin password (e.g. `openssl rand -hex 32`).
+   - `ADMIN_TOKEN`: Your high-entropy admin password (e.g. `openssl rand -hex 32`, or on Windows PowerShell: `[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")`).
    - Use letters and digits only for `ADMIN_TOKEN`: other characters (such as `!` or spaces) make every login fail with `400 Bad Request`.
 5. Attach your custom domain under **Settings → Domains & Routes**.
 
