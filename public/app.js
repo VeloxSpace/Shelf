@@ -1,240 +1,59 @@
-// Shelf dashboard — plain JS, no framework, no build step.
-// Bilingual UI (zh / en), toggle in the header, choice saved locally.
-const $ = (s) => document.querySelector(s);
-let token = localStorage.getItem('shelf_token') || '';
-let sites = [];
-let editingSlug = null; // set while the form edits an existing site
-let sortMode = localStorage.getItem('shelf_sort') || 'new';
-let lang = localStorage.getItem('shelf_lang') || 'zh';
-
-const I18N = {
-  zh: {
-    title: 'Shelf — 我的网站架子',
-    searchPh: '搜索网站…  (Ctrl+K)',
-    add: '+ 添加', export: '导出', import: '导入',
-    save: '保存', saveEdit: '保存修改', cancel: '取消',
-    edit: '编辑', del: '删',
-    titlePh: '名字（比如：Tuta 邮箱）',
-    urlPh: '网址（https://…）',
-    slugPh: '短码（可空，自动生成）',
-    sortNew: '最新在前', sortOld: '最旧在前', sortName: '名称 A–Z',
-    empty: '这里空空的，先加一个网站吧。',
-    sites: (n) => `${n} 个网站`,
-    found: (n) => `，找到 ${n} 个`,
-    copied: '短链接已复制', deleted: '已删除', delFail: '删除失败',
-    saveFail: '保存失败', exportFail: '导出失败', importFail: '导入失败',
-    importOk: (n) => `导入了 ${n} 条`,
-    badJson: '不是有效的 JSON',
-    saved: (slug) => `已保存：/${slug}`,
-    edited: '已修改',
-    delConfirm: (slug) => `删掉「${slug}」？`,
-    loginSub: '输入管理口令（SHELF_TOKEN）',
-    loginPh: '口令', loginBtn: '进入',
-  },
-  en: {
-    title: 'Shelf — My Site Shelf',
-    searchPh: 'Search sites…  (Ctrl+K)',
-    add: '+ Add', export: 'Export', import: 'Import',
-    save: 'Save', saveEdit: 'Save changes', cancel: 'Cancel',
-    edit: 'Edit', del: 'Delete',
-    titlePh: 'Name (e.g. Tuta Mail)',
-    urlPh: 'URL (https://…)',
-    slugPh: 'Short code (optional, auto-generated)',
-    sortNew: 'Newest first', sortOld: 'Oldest first', sortName: 'Name A–Z',
-    empty: 'Nothing here yet — add your first site.',
-    sites: (n) => `${n} site${n === 1 ? '' : 's'}`,
-    found: (n) => `, ${n} found`,
-    copied: 'Short link copied', deleted: 'Deleted', delFail: 'Delete failed',
-    saveFail: 'Save failed', exportFail: 'Export failed', importFail: 'Import failed',
-    importOk: (n) => `Imported ${n} item${n === 1 ? '' : 's'}`,
-    badJson: 'Not valid JSON',
-    saved: (slug) => `Saved: /${slug}`,
-    edited: 'Updated',
-    delConfirm: (slug) => `Delete "${slug}"?`,
-    loginSub: 'Enter the admin passphrase (SHELF_TOKEN)',
-    loginPh: 'Passphrase', loginBtn: 'Enter',
-  },
-};
-
-function t(key, ...args) {
-  const v = I18N[lang][key];
-  return typeof v === 'function' ? v(...args) : v;
-}
-
-function applyLang() {
-  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  document.title = t('title');
-  $('#q').placeholder = t('searchPh');
-  $('#addBtn').textContent = t('add');
-  $('#exportBtn').textContent = t('export');
-  $('#importBtn').textContent = t('import');
-  $('#langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
-  $('#saveBtn').textContent = editingSlug ? t('saveEdit') : t('save');
-  $('#addCancel').textContent = t('cancel');
-  $('#fTitle').placeholder = t('titlePh');
-  $('#fUrl').placeholder = t('urlPh');
-  $('#fSlug').placeholder = t('slugPh');
-  const opts = $('#sort').options;
-  opts[0].text = t('sortNew');
-  opts[1].text = t('sortOld');
-  opts[2].text = t('sortName');
-  $('#loginSub').textContent = t('loginSub');
-  $('#tokenInput').placeholder = t('loginPh');
-  $('#loginBtn').textContent = t('loginBtn');
-  render();
-}
-
-function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function hostOf(u) { try { return new URL(u).hostname; } catch { return ''; } }
-function dateOf(ts) { return new Date(ts).toISOString().slice(0, 10); }
-function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); }
-function headers() { return { 'content-type': 'application/json', 'authorization': 'Bearer ' + token }; }
-
-async function load() {
-  const r = await fetch('/api/sites', { headers: headers() });
-  if (r.status === 401) {
-    $('#login').classList.add('open');
-    $('main').style.display = 'none';
-    $('header').style.display = 'none';
-    return;
-  }
-  $('#login').classList.remove('open');
-  $('main').style.display = '';
-  $('header').style.display = '';
-  const d = await r.json();
-  sites = d.sites || [];
-  render();
-}
-
-function sorted(list) {
-  const a = [...list];
-  if (sortMode === 'old') a.sort((x, y) => x.created_at - y.created_at);
-  else if (sortMode === 'name') a.sort((x, y) => x.title.localeCompare(y.title, lang === 'zh' ? 'zh' : 'en'));
-  else a.sort((x, y) => y.created_at - x.created_at);
-  return a;
-}
-
-function render() {
-  const q = $('#q').value.trim().toLowerCase();
-  const found = sites.filter((s) => !q || s.title.toLowerCase().includes(q) || s.url.toLowerCase().includes(q) || s.slug.includes(q));
-  const list = sorted(found);
-  $('#count').textContent = t('sites', sites.length) + (q ? t('found', list.length) : '');
-  const g = $('#grid');
-  if (!list.length) { g.innerHTML = '<div class="empty">' + esc(t('empty')) + '</div>'; return; }
-  g.innerHTML = list.map((s) => {
-    const host = hostOf(s.url);
-    const short = location.origin + '/' + s.slug;
-    return `<div class="card">
-      <div class="favwrap">
-        <img class="fav" src="https://icons.duckduckgo.com/ip3/${esc(host)}.ico" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-        <div class="fav-fallback" style="display:none">${esc((s.title || '?')[0].toUpperCase())}</div>
-      </div>
-      <div class="body">
-        <div class="title"><a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:none;">${esc(s.title)}</a></div>
-        <div class="slug" data-copy="${esc(short)}" title="${lang === 'zh' ? '点击复制短链接' : 'Click to copy short link'}">${esc(short.replace(/^https?:\/\//, ''))}</div>
-        <div class="meta">${esc(host)} · ${dateOf(s.created_at)}</div>
-      </div>
-      <div class="ops">
-        <button data-edit="${esc(s.slug)}">${esc(t('edit'))}</button>
-        <button data-del="${esc(s.slug)}">${esc(t('del'))}</button>
-      </div>
-    </div>`;
-  }).join('');
-  g.querySelectorAll('[data-copy]').forEach((el) => el.onclick = () => { navigator.clipboard.writeText(el.dataset.copy); toast(t('copied')); });
-  g.querySelectorAll('[data-edit]').forEach((el) => el.onclick = () => startEdit(el.dataset.edit));
-  g.querySelectorAll('[data-del]').forEach((el) => el.onclick = async () => {
-    if (!confirm(t('delConfirm', el.dataset.del))) return;
-    const r = await fetch('/api/sites/' + encodeURIComponent(el.dataset.del), { method: 'DELETE', headers: headers() });
-    if (r.ok) { toast(t('deleted')); load(); } else toast(t('delFail'));
-  });
-}
-
-function openForm() { $('#addForm').classList.add('open'); }
-function closeForm() {
-  $('#addForm').classList.remove('open');
-  $('#addForm').reset();
-  editingSlug = null;
-  $('#fSlug').disabled = false;
-  $('#saveBtn').textContent = t('save');
-}
-
-function startEdit(slug) {
-  const s = sites.find((x) => x.slug === slug);
-  if (!s) return;
-  editingSlug = slug;
-  $('#fTitle').value = s.title;
-  $('#fUrl').value = s.url;
-  $('#fSlug').value = s.slug;
-  $('#fSlug').disabled = true; // 短码改了旧链接就断了，编辑时不让改
-  $('#saveBtn').textContent = t('saveEdit');
-  openForm();
-  $('#fTitle').focus();
-}
-
-$('#q').addEventListener('input', render);
-$('#sort').value = sortMode;
-$('#sort').addEventListener('change', (e) => {
-  sortMode = e.target.value;
-  localStorage.setItem('shelf_sort', sortMode);
-  render();
-});
-$('#langBtn').onclick = () => {
-  lang = lang === 'zh' ? 'en' : 'zh';
-  localStorage.setItem('shelf_lang', lang);
-  applyLang();
-};
-$('#addBtn').onclick = () => { closeForm(); openForm(); $('#fTitle').focus(); };
-$('#addCancel').onclick = closeForm;
-$('#addForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const body = { title: $('#fTitle').value.trim(), url: $('#fUrl').value.trim() };
-  body.slug = editingSlug || $('#fSlug').value.trim() || undefined;
-  const r = await fetch('/api/sites', { method: 'POST', headers: headers(), body: JSON.stringify(body) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) { toast(t('saveFail')); return; }
-  toast(editingSlug ? t('edited') : t('saved', d.slug));
-  closeForm();
-  load();
-});
-$('#exportBtn').onclick = async () => {
-  const r = await fetch('/api/export', { headers: headers() });
-  if (!r.ok) { toast(t('exportFail')); return; }
-  const blob = await r.blob();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'shelf-export.json';
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-$('#importBtn').onclick = () => $('#importFile').click();
-$('#importFile').addEventListener('change', async (e) => {
-  const f = e.target.files[0];
-  if (!f) return;
-  let body;
-  try { body = JSON.parse(await f.text()); } catch { toast(t('badJson')); return; }
-  const r = await fetch('/api/import', { method: 'POST', headers: headers(), body: JSON.stringify(body) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) { toast(t('importFail')); return; }
-  toast(t('importOk', d.imported));
-  e.target.value = '';
-  load();
-});
-$('#loginBtn').onclick = () => {
-  token = $('#tokenInput').value.trim();
-  if (!token) return;
-  localStorage.setItem('shelf_token', token);
-  load();
-};
-$('#tokenInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#loginBtn').click(); });
-$('#themeBtn').onclick = () => {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
-  localStorage.setItem('shelf_theme', next);
-};
-document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#q').focus(); }
-  if (e.key === 'Escape') { closeForm(); $('#q').blur(); }
-});
-document.documentElement.dataset.theme = localStorage.getItem('shelf_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-applyLang();
-load();
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const grid = $('#sites-grid'), searchInput = $('#search-input'), sortSelect = $('#sort-select');
+  const dashboard = $('#dashboard'), loginView = $('#login-view'), dialog = $('#site-dialog'), form = $('#site-form');
+  let sites = [], locale = 'zh', editId = null, toastTimer = null;
+  const tr = {
+    zh: {eyebrow:'YOUR PERSONAL WEB LIBRARY',welcome:'把灵感，收进书架。',welcomeSub:'收藏值得留下的网页，让好内容随时回来。',addSite:'添加网站',shelfNote:'YOUR COLLECTION, AT A GLANCE',overviewTitle:'你的数字书架，井然有序。',overviewSub:'链接不再散落各处。收集、整理，然后继续探索。',savedLinks:'已收藏链接',todayAdded:'今日新增',myShelf:'我的书架',searchPlaceholder:'搜索网站、网址或备注…',sortLabel:'排序',sortNewest:'最新添加',sortOldest:'最早添加',sortName:'名称 A–Z',clearSearch:'清除搜索',addFirst:'添加第一个网站',emptyTitle:'书架还没有收藏',emptyCopy:'把喜欢的网站收进来，留给下次探索。',noResults:'没有找到与关键词匹配的网站',noResultsSub:'调整关键词，或清除搜索条件。',footerTag:'留住值得回访的地方',export:'导出 JSON',import:'导入 JSON',privateSpace:'YOUR PRIVATE SPACE',loginSub:'你的个人书架，输入口令继续。',password:'口令',enterShelf:'进入书架',loginFooter:'私人收藏 · 仅限访问者',dialogEyebrow:'ADD TO YOUR LIBRARY',dialogAddTitle:'收藏一个网站',dialogEditTitle:'编辑收藏',urlLabel:'网站地址',nameLabel:'网站名称',slugLabel:'短码（选填）',slugHelp:'3–12 位字母或数字。留空将自动生成 7 位短码。',slugEditHelp:'编辑时短码锁定，不会更改，原有短链接保持有效。',slugInvalid:'短码必须为 3–12 位字母或数字。',noteLabel:'备注（可选）',cancel:'取消',saveSite:'保存到书架',copyShort:'复制短链',edit:'编辑',delete:'删除',confirmDelete:'确定删除这个收藏吗？',loginFail:'口令不正确，请再试一次。',genericError:'操作失败，请稍后重试。',saved:'已保存到书架',updated:'收藏已更新',deleted:'已删除',copied:'短链接已复制',copyFailed:'复制失败，请手动复制',importSuccess:'导入完成',exportSuccess:'已导出 JSON 文件',importInvalid:'文件格式无效或无法导入',logout:'已退出登录',loading:'正在加载…',loginRequired:'登录状态已失效，请重新登录',urlInvalid:'请输入有效的网址（http 或 https）',nameRequired:'请填写网站名称',duplicateImport:'没有新增收藏（网址重复或数据无效）',confirmImport:'导入 {n} 条收藏？重复网址将跳过；短码和收藏时间会尽量原样保留。',importReport:'导入完成：新增 {n} 条；保留短码 {p} 条；短码冲突/缺失后重新生成 {r} 条；跳过 {s} 条。',showPassword:'显示口令',hidePassword:'隐藏口令',shortUrl:'短链接',createdAt:'收藏于',slugConflict:'短码已被使用，请换一个短码。',slugError:'短码格式无效。',slugCopied:'短链接已复制',openWebsite:'打开网站'},
+    en: {eyebrow:'YOUR PERSONAL WEB LIBRARY',welcome:'Keep good finds close.',welcomeSub:'Save the pages worth revisiting, and find them whenever you need.',addSite:'Add website',shelfNote:'YOUR COLLECTION, AT A GLANCE',overviewTitle:'Your web, in order.',overviewSub:'Collect, organize, and keep exploring.',savedLinks:'Saved links',todayAdded:'Added today',myShelf:'My Shelf',searchPlaceholder:'Search title, URL, or note…',sortLabel:'Sort',sortNewest:'Recently added',sortOldest:'Oldest first',sortName:'Name A–Z',clearSearch:'Clear search',addFirst:'Add your first website',emptyTitle:'Your shelf is waiting',emptyCopy:'Save a page you love and return to it anytime.',noResults:'No websites match your search',noResultsSub:'Try another keyword or clear your search.',footerTag:'Keep the places worth revisiting',export:'Export JSON',import:'Import JSON',privateSpace:'YOUR PRIVATE SPACE',loginSub:'Your personal bookshelf. Enter your password to continue.',password:'Password',enterShelf:'Open Shelf',loginFooter:'Private collection · Authorized access only',dialogEyebrow:'ADD TO YOUR LIBRARY',dialogAddTitle:'Save a website',dialogEditTitle:'Edit saved website',urlLabel:'Website URL',nameLabel:'Website name',slugLabel:'Short code (optional)',slugHelp:'3–12 letters or numbers. Leave blank for a random 7-character code.',slugEditHelp:'Short code is locked while editing to keep existing links working.',slugInvalid:'Short code must be 3–12 letters or numbers.',noteLabel:'Note (optional)',cancel:'Cancel',saveSite:'Save to Shelf',copyShort:'Copy link',edit:'Edit',delete:'Delete',confirmDelete:'Delete this saved website?',loginFail:'Incorrect password. Please try again.',genericError:'Something went wrong. Please try again.',saved:'Saved to Shelf',updated:'Changes saved',deleted:'Deleted',copied:'Short link copied',copyFailed:'Copy failed. Please copy manually.',importSuccess:'Import finished',exportSuccess:'JSON exported',importInvalid:'Invalid file or import failed',logout:'Signed out',loading:'Loading…',loginRequired:'Session expired. Please log in again.',urlInvalid:'Enter a valid http or https URL.',nameRequired:'Website name is required.',duplicateImport:'Nothing imported (duplicates or invalid entries).',confirmImport:'Import {n} websites? Duplicate URLs will be skipped; original short codes and dates will be preserved where possible.',importReport:'Import complete: {n} added; {p} short codes preserved; {r} regenerated due to missing/conflicts; {s} skipped.',showPassword:'Show password',hidePassword:'Hide password',shortUrl:'Short link',createdAt:'Saved',slugConflict:'That short code is already taken. Choose another.',slugError:'Invalid short code.',slugCopied:'Short link copied',openWebsite:'Open website'}
+  };
+  const t = key => tr[locale][key] || key;
+  function setTheme(theme) { document.body.classList.toggle('dark', theme === 'dark'); $('#theme-toggle').setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'); document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#151d17' : '#f3f5ef'; }
+  function applyLocale() { document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en'; document.querySelectorAll('[data-i18n]').forEach(el => { const key = el.dataset.i18n; if (tr[locale][key]) el.textContent = t(key); }); document.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.placeholder = t(el.dataset.i18nPlaceholder)); $('#language-toggle').textContent = locale === 'zh' ? 'EN' : '中文'; $('#language-toggle').title = locale === 'zh' ? 'Switch to English' : '切换中文'; if (dialog.open) { $('#dialog-title').textContent = t(editId ? 'dialogEditTitle' : 'dialogAddTitle'); $('#slug-help').textContent = t(editId ? 'slugEditHelp' : 'slugHelp'); } render(); }
+  function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600); }
+  async function api(path, options = {}) { const headers = { ...(options.headers || {}) }; if (options.body && !headers['content-type']) headers['content-type'] = 'application/json'; const response = await fetch(path, { ...options, headers, credentials: 'same-origin' }); if (response.status === 401 && path !== '/api/auth/login') { sites = []; showLogin(); $('#login-error').textContent = t('loginRequired'); throw new Error('401'); } const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || `${response.status}`); return data; }
+  function showDashboard() { dashboard.hidden = false; loginView.hidden = true; $('#logout-button').hidden = false; }
+  function showLogin() { dashboard.hidden = true; loginView.hidden = false; $('#logout-button').hidden = true; }
+  async function checkSession() { try { const result = await api('/api/auth/session', { headers: {} }); if (result.authenticated) { showDashboard(); await loadSites(); } else showLogin(); } catch { showLogin(); } }
+  async function loadSites() { try { const data = await api('/api/sites', { headers: {} }); sites = Array.isArray(data.sites) ? data.sites : []; render(); } catch (e) { if (e.message !== '401') toast(t('genericError')); } }
+  function safeUrl(raw) { try { const u = new URL(raw); return ['http:', 'https:'].includes(u.protocol) ? u : null; } catch { return null; } }
+  function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url || ''; } }
+  function dateObj(value) { if (value === null || value === undefined || value === '') return null; let v = value; if (typeof v === 'number' || (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v))) { v = Number(v); if (v < 1e12) v *= 1000; } const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d; }
+  function dateLabel(value) { const date = dateObj(value); if (!date) return '—'; return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' }).format(date); }
+  function createdToday(value) { const d = dateObj(value); if (!d) return false; const n = new Date(); return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate(); }
+  function iconFallback(title) { return (title || '?').trim().slice(0, 1).toUpperCase(); }
+  function favicon(url) { try { return `${new URL(url).origin}/favicon.ico`; } catch { return ''; } }
+  function shortUrl(site) { return `${location.origin}/${encodeURIComponent(site.slug)}`; }
+  function makeCard(site, index) { const card = document.createElement('article'); card.className = 'site-card'; card.style.animationDelay = `${Math.min(index * 35, 280)}ms`;
+    const top = document.createElement('div'); top.className = 'card-top'; const fw = document.createElement('div'); fw.className = 'favicon-wrap'; fw.textContent = iconFallback(site.title); const img = document.createElement('img'); img.src = favicon(site.url); img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); fw.appendChild(img);
+    const block = document.createElement('div'); block.style.minWidth = '0'; const title = document.createElement('div'); title.className = 'site-name'; title.textContent = site.title; title.title = site.title; const host = document.createElement('div'); host.className = 'site-host'; host.textContent = hostOf(site.url); const shortCode = document.createElement('span'); shortCode.className = 'site-shortcode'; shortCode.textContent = `/${site.slug}`; block.append(title, host, shortCode); top.append(fw, block);
+    const note = document.createElement('p'); note.className = 'card-note' + (!site.description ? ' no-note' : ''); note.textContent = site.description || t('footerTag'); note.title = site.description || '';
+    const foot = document.createElement('div'); foot.className = 'card-footer'; const date = document.createElement('span'); date.className = 'card-date'; date.textContent = dateLabel(site.created_at ?? site.createdAt); const actions = document.createElement('div'); actions.className = 'card-actions';
+    const copy = document.createElement('button'); copy.className = 'card-action copy-action'; copy.type = 'button'; copy.title = t('shortUrl'); copy.innerHTML = '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>' + t('copyShort') + '</span>'; copy.addEventListener('click', () => copyText(shortUrl(site)));
+    const edit = document.createElement('button'); edit.className = 'card-action card-edit'; edit.type = 'button'; edit.title = t('edit'); edit.setAttribute('aria-label', t('edit')); edit.innerHTML = '<svg viewBox="0 0 24 24"><path d="m14.5 5.5 4 4M4 20l4.2-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg>'; edit.addEventListener('click', () => openEdit(site));
+    const del = document.createElement('button'); del.className = 'card-action card-delete'; del.type = 'button'; del.title = t('delete'); del.setAttribute('aria-label', t('delete')); del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v6m4-6v6"/></svg>'; del.addEventListener('click', () => deleteSite(site));
+    actions.append(copy, edit, del); foot.append(date, actions); card.append(top, note, foot); card.addEventListener('click', e => { if (e.target.closest('button')) return; window.open(site.url, '_blank', 'noopener,noreferrer'); }); card.setAttribute('role', 'link'); card.tabIndex = 0; card.setAttribute('aria-label', `${t('openWebsite')}: ${site.title}`); card.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('button')) window.open(site.url, '_blank', 'noopener,noreferrer'); }); return card; }
+  function filtered() { const q = searchInput.value.trim().toLowerCase(); let arr = sites.filter(s => !q || [s.title, s.url, s.description, hostOf(s.url), s.slug].some(v => (v || '').toString().toLowerCase().includes(q))); const sort = sortSelect.value; if (sort === 'oldest') arr.sort((a, b) => (dateObj(a.created_at)?.getTime() || 0) - (dateObj(b.created_at)?.getTime() || 0)); else if (sort === 'name') arr.sort((a, b) => (a.title || '').localeCompare(b.title || '', locale === 'zh' ? 'zh' : 'en', { sensitivity: 'base' })); else arr.sort((a, b) => (dateObj(b.created_at)?.getTime() || 0) - (dateObj(a.created_at)?.getTime() || 0)); return arr; }
+  function updateEmptyState() { const empty = $('#empty-state'), title = $('#empty-title'), copy = $('#empty-copy'), clear = $('#clear-search-button'), add = $('#empty-add-button'), q = searchInput.value.trim(); if (sites.length === 0) { empty.hidden = false; title.textContent = t('emptyTitle'); copy.textContent = t('emptyCopy'); clear.hidden = true; add.hidden = false; } else if (filtered().length === 0) { empty.hidden = false; title.textContent = t('noResults'); copy.textContent = t('noResultsSub'); clear.hidden = false; add.hidden = true; } else empty.hidden = true; }
+  function render() { grid.replaceChildren(); const arr = filtered(); arr.forEach((s, i) => grid.appendChild(makeCard(s, i))); $('#site-count').textContent = sites.length; $('#section-count').textContent = sites.length; $('#today-count').textContent = sites.filter(s => createdToday(s.created_at ?? s.createdAt)).length; updateEmptyState(); }
+  async function copyText(text) { try { await navigator.clipboard.writeText(text); toast(t('copied')); } catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(t('copied')); } catch { toast(t('copyFailed')); } ta.remove(); } }
+  function openAdd() { editId = null; form.reset(); $('#site-slug').disabled = false; $('#site-slug').readOnly = false; $('#slug-help').textContent = t('slugHelp'); $('#dialog-title').textContent = t('dialogAddTitle'); $('#save-site-button').textContent = t('saveSite'); dialog.showModal(); $('#site-url').focus(); }
+  function openEdit(site) { editId = site.id; $('#site-url').value = site.url; $('#site-title').value = site.title; $('#site-note').value = site.description || ''; $('#site-slug').value = site.slug || ''; $('#site-slug').disabled = true; $('#site-slug').readOnly = true; $('#slug-help').textContent = t('slugEditHelp'); $('#dialog-title').textContent = t('dialogEditTitle'); $('#save-site-button').textContent = t('saveSite'); dialog.showModal(); }
+  function inferTitle(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } }
+  $('#site-url').addEventListener('input', () => { if (!editId && !$('#site-title').value.trim()) $('#site-title').value = inferTitle($('#site-url').value); });
+  $('#site-slug').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12); });
+  form.addEventListener('submit', async e => { e.preventDefault(); const url = safeUrl($('#site-url').value.trim()), title = $('#site-title').value.trim(), slug = $('#site-slug').value.trim(); if (!url) { toast(t('urlInvalid')); return; } if (!title) { toast(t('nameRequired')); return; } if (!editId && slug && !/^[a-zA-Z0-9]{3,12}$/.test(slug)) { toast(t('slugInvalid')); return; } const payload = { url: url.href, title, description: $('#site-note').value.trim() }; if (!editId) payload.slug = slug; try { if (editId) { const result = await api(`/api/sites/${encodeURIComponent(editId)}`, { method: 'PUT', body: JSON.stringify(payload) }); sites = sites.map(s => s.id === editId ? result.site : s); toast(t('updated')); } else { const result = await api('/api/sites', { method: 'POST', body: JSON.stringify(payload) }); sites.unshift(result.site); toast(t('saved')); } dialog.close(); render(); } catch (err) { if (err.message === 'Short code already exists') toast(t('slugConflict')); else if (err.message.includes('Short code')) toast(t('slugError')); else if (err.message !== '401') toast(err.message || t('genericError')); } });
+  async function deleteSite(site) { if (!confirm(t('confirmDelete'))) return; try { await api(`/api/sites/${encodeURIComponent(site.id)}`, { method: 'DELETE' }); sites = sites.filter(s => s.id !== site.id); render(); toast(t('deleted')); } catch (e) { if (e.message !== '401') toast(t('genericError')); } }
+  $('#add-site-button').addEventListener('click', openAdd); $('#empty-add-button').addEventListener('click', openAdd); $('#close-dialog').addEventListener('click', () => dialog.close()); $('#cancel-dialog').addEventListener('click', () => dialog.close()); dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  searchInput.addEventListener('input', render); sortSelect.addEventListener('change', render); $('#clear-search-button').addEventListener('click', () => { searchInput.value = ''; render(); searchInput.focus(); });
+  $('#theme-toggle').addEventListener('click', () => { const next = document.body.classList.contains('dark') ? 'light' : 'dark'; localStorage.setItem('shelf-theme', next); setTheme(next); }); $('#language-toggle').addEventListener('click', () => { locale = locale === 'zh' ? 'en' : 'zh'; localStorage.setItem('shelf-lang', locale); applyLocale(); });
+  $('#login-form').addEventListener('submit', async e => { e.preventDefault(); $('#login-error').textContent = ''; try { await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ password: $('#password-input').value }) }); $('#password-input').value = ''; showDashboard(); await loadSites(); } catch { $('#login-error').textContent = t('loginFail'); } });
+  $('#show-password').addEventListener('click', () => { const input = $('#password-input'); input.type = input.type === 'password' ? 'text' : 'password'; $('#show-password').title = input.type === 'text' ? t('hidePassword') : t('showPassword'); });
+  $('#logout-button').addEventListener('click', async () => { try { await api('/api/auth/logout', { method: 'POST', body: '{}' }); } catch {} sites = []; showLogin(); toast(t('logout')); });
+  $('#export-button').addEventListener('click', async () => { try { const data = await api('/api/export', { method: 'GET', headers: {} }); const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `shelf-export-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast(t('exportSuccess')); } catch (e) { if (e.message !== '401') toast(t('genericError')); } });
+  $('#import-button').addEventListener('click', () => $('#import-file').click()); $('#import-file').addEventListener('change', async e => { const file = e.target.files?.[0]; if (!file) return; try { const raw = JSON.parse(await file.text()), items = Array.isArray(raw) ? raw : (raw.sites || raw.links || raw.data || []); if (!Array.isArray(items)) throw new Error('Invalid format'); if (!confirm(t('confirmImport').replace('{n}', items.length))) return; const result = await api('/api/import', { method: 'POST', body: JSON.stringify({ sites: items }) }); await loadSites(); toast(t('importReport').replace('{n}', result.imported).replace('{p}', result.preservedSlugs || 0).replace('{r}', result.regeneratedSlugs || 0).replace('{s}', result.skipped || 0)); } catch (err) { if (err.message !== '401') toast(t('importInvalid')); } finally { e.target.value = ''; } });
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!dashboard.hidden) searchInput.focus(); } if (e.key === 'Escape' && dialog.open) dialog.close(); });
+  locale = localStorage.getItem('shelf-lang') || 'zh'; setTheme(localStorage.getItem('shelf-theme') || 'light'); applyLocale(); checkSession();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('/sw.js').catch(() => {});
+})();

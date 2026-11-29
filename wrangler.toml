@@ -1,16 +1,13 @@
 name = "shelf"
-main = "src/worker.js"
+main = "worker.js"
 compatibility_date = "2026-11-29"
 
-# The dashboard website in public/ (index.html, app.js, style.css).
 [assets]
 directory = "./public"
 binding = "ASSETS"
+run_worker_first = true
 
 [[d1_databases]]
 binding = "DB"
 database_name = "shelf"
 database_id = "0549c9bd-87e0-4216-a991-cd831f58c850"
-
-# Admin token is NOT stored here. Set it with:
-#   npx wrangler secret put SHELF_TOKEN
