@@ -69,25 +69,54 @@ Shelf is engineered from the ground up to run 100% on **Cloudflare's Global Edge
 
 ## 🚀 One-Click Deployment
 
-### 1. Provision Cloudflare Resources
-Create a **D1 Database** and a **KV Namespace** via Cloudflare Dashboard or Wrangler CLI:
+### 0. Prerequisites
+
+- Node.js 18+ and npm installed.
+- A Cloudflare account. Log in to Wrangler first — without this step every
+  command below fails:
 
 ```bash
-npx wrangler d1 create shelf-db
+npx wrangler login
+```
+
+### 1. Provision Cloudflare Resources
+Create a **D1 Database** and a **KV Namespace** via Wrangler CLI:
+
+```bash
+npx wrangler d1 create shelf
 npx wrangler kv namespace create KV
 ```
 
-Copy the generated `database_id` and `id` into `wrangler.toml`.
+The D1 name must be `shelf`, matching `database_name` in `wrangler.toml`.
+Copy the generated `database_id` and KV `id` into `wrangler.toml`
+(`[[d1_databases]]` and `[[kv_namespaces]]`).
 
-### 2. Deploy via Git Integration (Recommended)
+### 2. Set the admin password
+
+```bash
+npx wrangler secret put ADMIN_TOKEN
+```
+
+Type a password made of letters and digits only. Other characters (such as
+`!` or spaces) make every login fail with `400 Bad Request`.
+Generate one with `openssl rand -hex 32`, or on Windows PowerShell with
+`[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")`.
+
+### 3. Create the tables and deploy
+
+```bash
+npx wrangler d1 migrations apply DB --remote
+npx wrangler deploy
+```
+
+### 4. Deploy via Git Integration (alternative to step 3)
 1. Push this repository to your GitHub account (`https://github.com/VeloxSpace/Shelf`).
 2. Open **Cloudflare Dashboard → Workers & Pages → Create → Workers → Import a repository**.
 3. Configure the build settings:
    - **Build command:** `npm install`
    - **Deploy command:** `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`
 4. Navigate to **Settings → Variables and Secrets** and add an encrypted secret:
-   - `ADMIN_TOKEN`: Your high-entropy admin password (e.g. `openssl rand -hex 32`, or on Windows PowerShell: `[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")`).
-   - Use letters and digits only for `ADMIN_TOKEN`: other characters (such as `!` or spaces) make every login fail with `400 Bad Request`.
+   - `ADMIN_TOKEN`: letters and digits only (see step 2).
 5. Attach your custom domain under **Settings → Domains & Routes**.
 
 ---

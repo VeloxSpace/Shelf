@@ -171,11 +171,13 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
       const url = document.getElementById('customBgUrl').value.trim();
       if (!url) return;
       document.body.style.backgroundImage = "linear-gradient(rgba(9,9,11,0.65), rgba(9,9,11,0.75)), url('" + url.replace(/'/g, '%27') + "')";
+      document.body.style.backgroundSize = 'cover';
       localStorage.setItem('shelf_bg_url', url);
     }
 
     function clearCustomBg() {
       document.body.style.backgroundImage = '';
+      document.body.style.backgroundSize = '';
       document.getElementById('customBgUrl').value = '';
       localStorage.removeItem('shelf_bg_url');
       applyPattern(localStorage.getItem('shelf_pattern') || 'bg-pattern-grid');
