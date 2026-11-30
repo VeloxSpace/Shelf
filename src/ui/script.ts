@@ -240,7 +240,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
       document.getElementById('optAz').textContent = t.optAz;
       document.getElementById('optZa').textContent = t.optZa;
       document.getElementById('optClicks').textContent = t.optClicks;
-      document.getElementById('searchInput').placeholder = t.searchPlaceholder;
+      document.getElementById('linkSearch').placeholder = t.searchPlaceholder;
       document.getElementById('refreshBtn').textContent = t.refreshBtn;
       document.getElementById('realtimeRefreshBtn').textContent = t.refreshBtn;
       document.getElementById('lblTarget').textContent = t.lblTarget;
@@ -353,7 +353,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         return;
       }
       try {
-        const searchEl = document.getElementById('searchInput');
+        const searchEl = document.getElementById('linkSearch');
         // If the box has text but the user never typed (browser autofill),
         // clear it so the list is not wrongly filtered to zero.
         if (searchEl.value.trim() && !searchTyped) searchEl.value = '';
@@ -654,7 +654,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
 
     // Initialize theme, background, language, and the default tab
     // Clear any browser-restored search text so the list starts unfiltered
-    document.getElementById('searchInput').value = '';
+    document.getElementById('linkSearch').value = '';
     applyPreset(localStorage.getItem('shelf_preset') || 'obsidian');
     const savedBg = localStorage.getItem('shelf_bg_url');
     if (savedBg) {
@@ -669,14 +669,14 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
       if (e.key === 'Enter') submitLogin();
     });
     // Mark real typing so loadLinks can tell it apart from browser autofill
-    document.getElementById('searchInput').addEventListener('keydown', () => { searchTyped = true; });
+    document.getElementById('linkSearch').addEventListener('keydown', () => { searchTyped = true; });
     // Login gate: validate the saved token before showing the dashboard
     (async () => {
       const ok = adminToken.trim() ? await checkAuth() : false;
       if (ok) {
         document.getElementById('loginGate').classList.add('hidden');
         // Clear any browser-restored search text again right before first load
-        document.getElementById('searchInput').value = '';
+        document.getElementById('linkSearch').value = '';
         loadLinks();
       } else {
         document.getElementById('loginGate').classList.remove('hidden');
