@@ -153,7 +153,7 @@ export function renderLandingPage(): string {
   <footer class="max-w-6xl mx-auto px-6 py-8 border-t border-zinc-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
     <div class="flex items-center gap-2">
       <img src="/logo.svg" alt="Shelf" class="w-5 h-5 rounded" />
-      <span>© 2026 VeloxSpace. All rights reserved.</span>
+      <span>Copyright © 2026 Velox | All rights reserved.</span>
     </div>
     <div class="flex items-center gap-5">
       <a href="/admin" class="hover:text-zinc-900 transition">Dashboard</a>

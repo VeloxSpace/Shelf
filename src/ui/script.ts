@@ -323,6 +323,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
     }
 
     let searchTimer;
+    let searchTyped = false;
     function debounceSearch() {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(loadLinks, 280);
@@ -352,7 +353,11 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         return;
       }
       try {
-        const q = encodeURIComponent(document.getElementById('searchInput').value.trim());
+        const searchEl = document.getElementById('searchInput');
+        // If the box has text but the user never typed (browser autofill),
+        // clear it so the list is not wrongly filtered to zero.
+        if (searchEl.value.trim() && !searchTyped) searchEl.value = '';
+        const q = encodeURIComponent(searchEl.value.trim());
         const sort = encodeURIComponent(document.getElementById('sortSelect').value);
         const data = await api('/api/links?sort=' + sort + (q ? '&q=' + q : ''));
         cachedLinks = data.links || [];
@@ -510,10 +515,19 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
       loadLinks();
     }
 
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('copyToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
     function copyUrl(slug) {
       const url = location.origin + '/' + slug;
       navigator.clipboard.writeText(url);
-      alert(i18n[lang].copied + url);
+      showToast(i18n[lang].copied + url);
     }
 
     function showQr(slug) {
@@ -639,6 +653,8 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
     }
 
     // Initialize theme, background, language, and the default tab
+    // Clear any browser-restored search text so the list starts unfiltered
+    document.getElementById('searchInput').value = '';
     applyPreset(localStorage.getItem('shelf_preset') || 'obsidian');
     const savedBg = localStorage.getItem('shelf_bg_url');
     if (savedBg) {
@@ -652,11 +668,15 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
     document.getElementById('loginTokenInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') submitLogin();
     });
+    // Mark real typing so loadLinks can tell it apart from browser autofill
+    document.getElementById('searchInput').addEventListener('keydown', () => { searchTyped = true; });
     // Login gate: validate the saved token before showing the dashboard
     (async () => {
       const ok = adminToken.trim() ? await checkAuth() : false;
       if (ok) {
         document.getElementById('loginGate').classList.add('hidden');
+        // Clear any browser-restored search text again right before first load
+        document.getElementById('searchInput').value = '';
         loadLinks();
       } else {
         document.getElementById('loginGate').classList.remove('hidden');
