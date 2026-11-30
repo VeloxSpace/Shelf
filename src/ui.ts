@@ -222,6 +222,7 @@ ${ADMIN_CSS}  </style>
       <input id="loginTokenInput" type="password" class="w-full bg-black/35 border border-zinc-700/70 rounded-xl px-3.5 py-2.5 text-sm font-mono text-center focus:outline-none focus:border-emerald-500" />
       <button id="loginBtn" onclick="submitLogin()" class="w-full px-5 py-2.5 rounded-xl text-sm font-bold text-zinc-950 cursor-pointer" style="background-color: var(--accent, #10b981)"></button>
       <p id="loginError" class="text-sm text-red-400 hidden"></p>
+      <a href="/" id="backHomeLink" class="block text-sm opacity-60 hover:opacity-100 underline"></a>
     </div>
   </div>
 

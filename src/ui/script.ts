@@ -29,6 +29,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         loginBtn: '进入仪表板',
         loginError: 'Token 不正确，请重试',
         loginPlaceholder: '输入 ADMIN_TOKEN',
+        backHome: '← 返回首页',
         openCreateBtn: '+ 创建连结',
         optNewest: '最新创建',
         optAz: '短连结排序 (A-Z)',
@@ -87,6 +88,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         loginBtn: 'Enter Dashboard',
         loginError: 'Invalid token, please try again',
         loginPlaceholder: 'Enter ADMIN_TOKEN',
+        backHome: '← Back to home',
         openCreateBtn: '+ Create Link',
         optNewest: 'Newest First',
         optAz: 'Sort Slug (A-Z)',
@@ -232,6 +234,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
       document.getElementById('loginDesc').textContent = t.loginDesc;
       document.getElementById('loginTokenInput').placeholder = t.loginPlaceholder;
       document.getElementById('loginBtn').textContent = t.loginBtn;
+      document.getElementById('backHomeLink').textContent = t.backHome;
       document.getElementById('openCreateBtn').textContent = t.openCreateBtn;
       document.getElementById('optNewest').textContent = t.optNewest;
       document.getElementById('optAz').textContent = t.optAz;
