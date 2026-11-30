@@ -19,12 +19,16 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         themeBtn: '主题 / 背景',
         exportBtn: '导出',
         importBtn: '导入',
+        logoutBtn: '退出',
         labelPreset: '配色主题:',
         labelPattern: '几何底纹:',
         customBgPlaceholder: '输入自定义背景壁纸 URL...',
         applyBg: '应用壁纸',
         clearBg: '清除',
-        tokenPlaceholder: '输入 ADMIN_TOKEN',
+        loginDesc: '请输入 ADMIN_TOKEN 进入仪表板',
+        loginBtn: '进入仪表板',
+        loginError: 'Token 不正确，请重试',
+        loginPlaceholder: '输入 ADMIN_TOKEN',
         openCreateBtn: '+ 创建连结',
         optNewest: '最新创建',
         optAz: '短连结排序 (A-Z)',
@@ -33,7 +37,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         searchPlaceholder: '搜寻短码 / 备注 / 目标链接...',
         refreshBtn: '刷新',
         batchDelBtn: '删除已选',
-        emptyAuth: '请先在右上角输入 ADMIN_TOKEN 后点击刷新',
+        emptyAuth: '请先登录（输入 ADMIN_TOKEN）',
         emptyList: '暂无短链卡片',
         noRemark: '无备注',
         clicks: '次点击',
@@ -73,12 +77,16 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         themeBtn: 'Theme / BG',
         exportBtn: 'Export',
         importBtn: 'Import',
+        logoutBtn: 'Logout',
         labelPreset: 'Color Theme:',
         labelPattern: 'SVG Pattern:',
         customBgPlaceholder: 'Enter custom wallpaper image URL...',
         applyBg: 'Apply',
         clearBg: 'Clear',
-        tokenPlaceholder: 'Enter ADMIN_TOKEN',
+        loginDesc: 'Enter ADMIN_TOKEN to open the dashboard',
+        loginBtn: 'Enter Dashboard',
+        loginError: 'Invalid token, please try again',
+        loginPlaceholder: 'Enter ADMIN_TOKEN',
         openCreateBtn: '+ Create Link',
         optNewest: 'Newest First',
         optAz: 'Sort Slug (A-Z)',
@@ -87,7 +95,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         searchPlaceholder: 'Search slug / remark / URL...',
         refreshBtn: 'Refresh',
         batchDelBtn: 'Delete Selected',
-        emptyAuth: 'Enter ADMIN_TOKEN at top-right and click Refresh',
+        emptyAuth: 'Please log in first (enter ADMIN_TOKEN)',
         emptyList: 'No short link cards found',
         noRemark: 'No remark',
         clicks: 'clicks',
@@ -126,8 +134,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
     let cachedLinks = [];
     const selectedSlugs = new Set();
 
-    const tokenEl = document.getElementById('tokenInput');
-    tokenEl.value = localStorage.getItem('shelf_admin_token') || '';
+    let adminToken = localStorage.getItem('shelf_admin_token') || '';
 
     // Strict HTML escaping to prevent stored XSS
     function escapeHtml(unsafe) {
@@ -216,12 +223,15 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
       document.getElementById('themeBtnText').textContent = t.themeBtn;
       document.getElementById('exportBtn').textContent = t.exportBtn;
       document.getElementById('importBtnText').textContent = t.importBtn;
+      document.getElementById('logoutBtnText').textContent = t.logoutBtn;
       document.getElementById('labelPreset').textContent = t.labelPreset;
       document.getElementById('labelPattern').textContent = t.labelPattern;
       document.getElementById('customBgUrl').placeholder = t.customBgPlaceholder;
       document.getElementById('applyBgBtn').textContent = t.applyBg;
       document.getElementById('clearBgBtn').textContent = t.clearBg;
-      tokenEl.placeholder = t.tokenPlaceholder;
+      document.getElementById('loginDesc').textContent = t.loginDesc;
+      document.getElementById('loginTokenInput').placeholder = t.loginPlaceholder;
+      document.getElementById('loginBtn').textContent = t.loginBtn;
       document.getElementById('openCreateBtn').textContent = t.openCreateBtn;
       document.getElementById('optNewest').textContent = t.optNewest;
       document.getElementById('optAz').textContent = t.optAz;
@@ -250,28 +260,63 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
       lang = lang === 'zh' ? 'en' : 'zh';
       localStorage.setItem('shelf_lang', lang);
       applyI18n();
-      if (tokenEl.value.trim()) {
+      if (adminToken.trim()) {
         loadLinks();
         if (currentTab !== 'links') loadAnalytics();
       }
     }
-
-    tokenEl.addEventListener('change', () => {
-      localStorage.setItem('shelf_admin_token', tokenEl.value.trim());
-      loadLinks();
-    });
 
     async function api(path, options = {}) {
       const res = await fetch(path, {
         ...options,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + tokenEl.value.trim(),
+          'Authorization': 'Bearer ' + adminToken.trim(),
           ...(options.headers || {})
         }
       });
       if (!res.ok) throw new Error(await res.text());
       return res.json();
+    }
+
+    // Login gate: verify the token against the API (401 = invalid)
+    async function checkAuth() {
+      try {
+        await api('/api/links?sort=newest');
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function submitLogin() {
+      const input = document.getElementById('loginTokenInput');
+      const errEl = document.getElementById('loginError');
+      const token = input.value.trim();
+      if (!token) return;
+      adminToken = token;
+      localStorage.setItem('shelf_admin_token', token);
+      const ok = await checkAuth();
+      if (ok) {
+        document.getElementById('loginGate').classList.add('hidden');
+        loadLinks();
+      } else {
+        errEl.textContent = i18n[lang].loginError;
+        errEl.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    // Logout: clear the saved token and show the login gate again
+    function logout() {
+      adminToken = '';
+      localStorage.removeItem('shelf_admin_token');
+      const input = document.getElementById('loginTokenInput');
+      input.value = '';
+      document.getElementById('loginError').classList.add('hidden');
+      document.getElementById('loginGate').classList.remove('hidden');
+      input.focus();
     }
 
     let searchTimer;
@@ -299,7 +344,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
     async function loadLinks() {
       const t = i18n[lang];
       const grid = document.getElementById('cardsGrid');
-      if (!tokenEl.value.trim()) {
+      if (!adminToken.trim()) {
         grid.innerHTML = '<div class="col-span-full glass-panel border rounded-2xl p-10 text-center opacity-60 text-base">' + escapeHtml(t.emptyAuth) + '</div>';
         return;
       }
@@ -524,7 +569,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
     }
 
     async function loadAnalytics() {
-      if (!tokenEl.value.trim()) return;
+      if (!adminToken.trim()) return;
       try {
         const data = await api('/api/analytics');
         document.getElementById('statTotalLinksVal').textContent = String(data.total_links || 0);
@@ -601,5 +646,18 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
     }
     applyI18n();
     switchTab('links');
-    loadLinks();
+    document.getElementById('loginTokenInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitLogin();
+    });
+    // Login gate: validate the saved token before showing the dashboard
+    (async () => {
+      const ok = adminToken.trim() ? await checkAuth() : false;
+      if (ok) {
+        document.getElementById('loginGate').classList.add('hidden');
+        loadLinks();
+      } else {
+        document.getElementById('loginGate').classList.remove('hidden');
+        document.getElementById('loginTokenInput').focus();
+      }
+    })();
 `;

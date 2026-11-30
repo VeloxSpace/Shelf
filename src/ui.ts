@@ -64,7 +64,7 @@ ${ADMIN_CSS}  </style>
           <span id="importBtnText"></span>
           <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
         </label>
-        <input id="tokenInput" type="password" class="bg-black/35 border border-zinc-700/70 rounded-lg px-3.5 py-2 text-sm font-mono w-52 focus:outline-none focus:border-emerald-500" />
+        <button onclick="logout()" class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm transition cursor-pointer">🚪 <span id="logoutBtnText"></span></button>
       </div>
     </header>
 
@@ -210,6 +210,18 @@ ${ADMIN_CSS}  </style>
         <button onclick="closeModal()" class="opacity-70 hover:opacity-100 text-sm px-2 cursor-pointer">✕</button>
       </div>
       <div id="modalContent" class="p-5 overflow-y-auto text-sm space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- 登录门禁：未验证 token 前遮住整个后台 -->
+  <div id="loginGate" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(9,9,11,0.92); backdrop-filter: blur(8px);">
+    <div class="glass-panel border rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-white p-1.5 shadow-lg"><img src="/logo.svg" alt="Shelf" class="w-full h-full" /></div>
+      <h2 class="text-lg font-bold" style="color: var(--accent, #10b981)">Shelf</h2>
+      <p id="loginDesc" class="text-sm opacity-70"></p>
+      <input id="loginTokenInput" type="password" class="w-full bg-black/35 border border-zinc-700/70 rounded-xl px-3.5 py-2.5 text-sm font-mono text-center focus:outline-none focus:border-emerald-500" />
+      <button id="loginBtn" onclick="submitLogin()" class="w-full px-5 py-2.5 rounded-xl text-sm font-bold text-zinc-950 cursor-pointer" style="background-color: var(--accent, #10b981)"></button>
+      <p id="loginError" class="text-sm text-red-400 hidden"></p>
     </div>
   </div>
 
