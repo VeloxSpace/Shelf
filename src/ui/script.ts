@@ -387,7 +387,6 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
                 '<div class="min-w-0">' +
                   '<div class="flex items-center gap-1.5">' +
                     '<a href="/' + safeSlug + '" target="_blank" class="font-mono font-bold text-lg truncate hover:underline" style="color: var(--accent)">/' + safeSlug + '</a>' +
-                    '<button onclick="copyUrl(\\'' + safeSlug + '\\')" title="' + escapeHtml(t.copied) + '" class="opacity-65 hover:opacity-100 text-sm cursor-pointer">📋</button>' +
                   '</div>' +
                   '<div class="text-sm opacity-70 truncate mt-0.5">' + safeRemark + '</div>' +
                 '</div>' +
