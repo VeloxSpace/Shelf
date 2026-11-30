@@ -102,7 +102,7 @@ export async function handleEdgeRedirect(c: Context<{ Bindings: Bindings }>) {
     return c.text('410 - Short Link Expired', 410);
   }
 
-  // 密码门禁校验：仅接受表单 POST 提交，拒绝 GET ?pwd= 防止密码泄露到日志与 Referer
+  // Password gate: accept form POST only, reject GET ?pwd= to keep passwords out of logs and Referer
   if (linkData.password) {
     if (c.req.method !== 'POST') {
       return c.html(renderPasswordGate(slug, false), 401);

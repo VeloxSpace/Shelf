@@ -15,10 +15,10 @@ export type Bindings = {
 
 const app = new Hono<{ Bindings: Bindings }>();
 
-// 公开落地页 (首页)
+// Public landing page (home)
 app.get('/', (c) => c.html(renderLandingPage()));
 
-// 静态资源直通 (/logo.svg 等)
+// Static assets passthrough (/logo.svg, etc.)
 app.get('/logo.svg', async (c) => {
   if (c.env.ASSETS) {
     return c.env.ASSETS.fetch(c.req.raw);
@@ -26,10 +26,20 @@ app.get('/logo.svg', async (c) => {
   return c.notFound();
 });
 
-// 中英文双语卡片网格管理后台
+// PWA static assets passthrough (manifest / service worker / icons), must come before the short-link catch-all route
+for (const p of ['/manifest.webmanifest', '/sw.js', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']) {
+  app.get(p, async (c) => {
+    if (c.env.ASSETS) {
+      return c.env.ASSETS.fetch(c.req.raw);
+    }
+    return c.notFound();
+  });
+}
+
+// Bilingual card-grid admin dashboard
 app.get('/admin', (c) => c.html(renderAdminUI()));
 
-// 管理接口严格 Bearer Token 鉴权
+// Admin API: strict Bearer Token auth
 app.use('/api/*', async (c, next) => {
   if (!c.env.ADMIN_TOKEN) {
     return c.text('Server Misconfigured: ADMIN_TOKEN not set', 500);
@@ -40,7 +50,7 @@ app.use('/api/*', async (c, next) => {
 
 app.route('/api', apiRoutes);
 
-// 边缘短链跳转引擎
+// Edge short-link redirect engine
 app.all('/:slug', handleEdgeRedirect);
 
 export default app;

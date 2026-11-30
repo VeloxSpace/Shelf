@@ -6,10 +6,15 @@ export function renderLandingPage(): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shelf — 简单、快速、安全的短链接生成器</title>
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#173C30" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-white text-zinc-900 antialiased selection:bg-zinc-900 selection:text-white">
-  <!-- 顶部导航栏 -->
+  <!-- Top navigation bar -->
   <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-zinc-100">
     <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
       <a href="/" class="flex items-center gap-2.5 font-bold text-lg tracking-tight">
@@ -32,7 +37,7 @@ export function renderLandingPage(): string {
     </div>
   </header>
 
-  <!-- Hero 大标题区 -->
+  <!-- Hero headline section -->
   <section class="max-w-4xl mx-auto px-6 pt-20 pb-16 text-center space-y-6">
     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 text-xs font-medium">
       <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -55,44 +60,44 @@ export function renderLandingPage(): string {
     </div>
   </section>
 
-  <!-- 功能特色区 (6 宫格) -->
+  <!-- Features section (6-card grid) -->
   <section class="max-w-6xl mx-auto px-6 py-16 border-t border-zinc-100">
     <div class="text-center mb-12 space-y-2">
       <h2 id="featHeading" class="text-2xl sm:text-3xl font-bold tracking-tight">核心功能特色</h2>
       <p id="featSub" class="text-sm text-zinc-500">专为开发者与高并发边缘场景打造的完整短链工具箱</p>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <!-- 1. URL 缩短 -->
+      <!-- 1. URL shortening -->
       <div class="p-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 hover:bg-white hover:shadow-md transition space-y-3">
         <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold text-lg">⚡</div>
         <h3 id="f1Title" class="font-bold text-base">URL 缩短</h3>
         <p id="f1Desc" class="text-sm text-zinc-500 leading-relaxed">Write-Through 双层缓存架构，KV 边缘直出配合 D1 持久化存储，全球节点 10ms 内完成 302 跳转。</p>
       </div>
-      <!-- 2. 数据分析 -->
+      <!-- 2. Analytics -->
       <div class="p-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 hover:bg-white hover:shadow-md transition space-y-3">
         <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-600 flex items-center justify-center font-bold text-lg">📊</div>
         <h3 id="f2Title" class="font-bold text-base">数据分析</h3>
         <p id="f2Desc" class="text-sm text-zinc-500 leading-relaxed">异步无阻塞采集点击量、访客国家与城市分布、ASN 运营商、Referer 来源及匿名化独立访客统计。</p>
       </div>
-      <!-- 3. 免服务器 -->
+      <!-- 3. Serverless -->
       <div class="p-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 hover:bg-white hover:shadow-md transition space-y-3">
         <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-bold text-lg">☁️</div>
         <h3 id="f3Title" class="font-bold text-base">免服务器</h3>
         <p id="f3Desc" class="text-sm text-zinc-500 leading-relaxed">100% 运行在 Cloudflare Workers 边缘计算网络，无需购买或维护任何传统 VPS，免费额度即可轻松承载。</p>
       </div>
-      <!-- 4. 自定义短链接 -->
+      <!-- 4. Custom short links -->
       <div class="p-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 hover:bg-white hover:shadow-md transition space-y-3">
         <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold text-lg">🔗</div>
         <h3 id="f4Title" class="font-bold text-base">自定义短链接</h3>
         <p id="f4Desc" class="text-sm text-zinc-500 leading-relaxed">支持语义化自定义后缀、访问密码门禁保护、国家/地区地理分流重定向以及一键生成高清二维码。</p>
       </div>
-      <!-- 5. AI 短链接 -->
+      <!-- 5. Smart random slugs -->
       <div class="p-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 hover:bg-white hover:shadow-md transition space-y-3">
         <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center font-bold text-lg">✨</div>
         <h3 id="f5Title" class="font-bold text-base">AI 短链接</h3>
         <p id="f5Desc" class="text-sm text-zinc-500 leading-relaxed">高熵密码学安全随机短码生成器，自动碰撞检测与重试，兼容自动化工作流与 RESTful API 批量调用。</p>
       </div>
-      <!-- 6. 短链接过期 -->
+      <!-- 6. Link expiration -->
       <div class="p-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 hover:bg-white hover:shadow-md transition space-y-3">
         <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center font-bold text-lg">⏳</div>
         <h3 id="f6Title" class="font-bold text-base">短链接过期</h3>
@@ -101,7 +106,7 @@ export function renderLandingPage(): string {
     </div>
   </section>
 
-  <!-- 技术区 (Cloudflare + Hono) -->
+  <!-- Tech stack section (Cloudflare + Hono) -->
   <section class="max-w-5xl mx-auto px-6 py-16 border-t border-zinc-100 text-center space-y-8">
     <div class="space-y-2">
       <h2 id="techHeading" class="text-2xl font-bold tracking-tight">现代边缘技术栈驱动</h2>
@@ -125,7 +130,7 @@ export function renderLandingPage(): string {
     </div>
   </section>
 
-  <!-- 底部“立即部署”黑块 -->
+  <!-- Bottom "Deploy now" dark block -->
   <section class="max-w-6xl mx-auto px-6 py-10">
     <div class="bg-zinc-950 text-white rounded-3xl p-10 sm:p-14 text-center space-y-6 shadow-xl">
       <h2 id="ctaTitle" class="text-2xl sm:text-4xl font-extrabold tracking-tight">准备好部署你自己的 Shelf 了吗？</h2>
@@ -144,7 +149,7 @@ export function renderLandingPage(): string {
     </div>
   </section>
 
-  <!-- 页脚 -->
+  <!-- Footer -->
   <footer class="max-w-6xl mx-auto px-6 py-8 border-t border-zinc-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
     <div class="flex items-center gap-2">
       <img src="/logo.svg" alt="Shelf" class="w-5 h-5 rounded" />
@@ -238,6 +243,11 @@ export function renderLandingPage(): string {
       applyLandingI18n();
     }
     applyLandingI18n();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+    }
   </script>
 </body>
 </html>`;

@@ -23,7 +23,7 @@ function buildKvOptions(expiresAt: number | null, now: number): KVNamespacePutOp
   return ttl >= 60 ? { expirationTtl: ttl } : {};
 }
 
-// 获取短链列表（支持关键字检索与排序）
+// List short links (keyword search and sorting supported)
 apiRoutes.get('/links', async (c) => {
   const q = c.req.query('q')?.trim();
   const sort = c.req.query('sort') || 'newest';
@@ -49,7 +49,7 @@ apiRoutes.get('/links', async (c) => {
   return c.json({ links: results });
 });
 
-// 创建新短链（普通 INSERT 防止碰撞覆盖，随机短码碰撞自动重试）
+// Create a short link (plain INSERT to avoid overwriting on collision; random slug collision auto-retries)
 apiRoutes.post('/links', async (c) => {
   const body = await c.req.json();
   const target_url = String(body.target_url || '').trim();
@@ -125,7 +125,7 @@ apiRoutes.post('/links', async (c) => {
   return c.json({ ok: true, slug: finalSlug });
 });
 
-// 编辑现有短链（保留原始 created_at 与 clicks）
+// Edit an existing short link (preserve original created_at and clicks)
 apiRoutes.put('/links/:slug', async (c) => {
   const slug = c.req.param('slug');
   const existing = await c.env.DB.prepare('SELECT created_at, expires_at FROM links WHERE slug = ?')
@@ -177,7 +177,7 @@ apiRoutes.put('/links/:slug', async (c) => {
   return c.json({ ok: true, slug });
 });
 
-// 删除单条或批量删除短链 (D1 + KV 双删)
+// Delete one or many short links (delete from both D1 and KV)
 apiRoutes.delete('/links/:slug', async (c) => {
   const slug = c.req.param('slug');
   await c.env.DB.batch([
@@ -204,7 +204,7 @@ apiRoutes.post('/links/batch-delete', async (c) => {
   return c.json({ ok: true, deleted: slugs.length });
 });
 
-// 获取单条短链的访客明细日志
+// Get per-link visitor detail logs
 apiRoutes.get('/stats/:slug', async (c) => {
   const slug = c.req.param('slug');
   const { results } = await c.env.DB.prepare(
@@ -215,7 +215,7 @@ apiRoutes.get('/stats/:slug', async (c) => {
   return c.json({ logs: results });
 });
 
-// 全局聚合分析数据（供“分析”与“即时”标签页使用）
+// Global aggregate analytics (for the Analytics and Realtime tabs)
 apiRoutes.get('/analytics', async (c) => {
   const now = Math.floor(Date.now() / 1000);
   const since24h = now - 86400;
@@ -236,7 +236,7 @@ apiRoutes.get('/analytics', async (c) => {
   });
 });
 
-// 导出全量 JSON 快照（若绑定了 R2 则同步归档至 R2）
+// Export a full JSON snapshot (also archive to R2 when bound)
 apiRoutes.post('/backup', async (c) => {
   const { results } = await c.env.DB.prepare('SELECT * FROM links ORDER BY created_at DESC').all();
   const snapshot = JSON.stringify(
@@ -255,7 +255,7 @@ apiRoutes.post('/backup', async (c) => {
   return c.json({ ok: true, count: results.length, snapshot: JSON.parse(snapshot) });
 });
 
-// 导入 JSON 快照恢复数据
+// Import a JSON snapshot to restore data
 apiRoutes.post('/import', async (c) => {
   const body = await c.req.json();
   const items = Array.isArray(body.links) ? body.links : [];
