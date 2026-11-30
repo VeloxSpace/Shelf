@@ -38,6 +38,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         searchPlaceholder: '搜寻短码 / 备注 / 目标链接...',
         refreshBtn: '刷新',
         batchDelBtn: '删除已选',
+        batchCancelBtn: '取消选择',
         emptyAuth: '请先登录（输入 ADMIN_TOKEN）',
         emptyList: '暂无短链卡片',
         noRemark: '无备注',
@@ -97,6 +98,7 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
         searchPlaceholder: 'Search slug / remark / URL...',
         refreshBtn: 'Refresh',
         batchDelBtn: 'Delete Selected',
+        batchCancelBtn: 'Cancel Selection',
         emptyAuth: 'Please log in first (enter ADMIN_TOKEN)',
         emptyList: 'No short link cards found',
         noRemark: 'No remark',
@@ -337,12 +339,22 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
 
     function updateBatchBtn() {
       const btn = document.getElementById('batchDelBtn');
+      const cancelBtn = document.getElementById('batchCancelBtn');
       if (selectedSlugs.size > 0) {
         btn.classList.remove('hidden');
         btn.textContent = i18n[lang].batchDelBtn + ' (' + selectedSlugs.size + ')';
+        cancelBtn.classList.remove('hidden');
+        cancelBtn.textContent = i18n[lang].batchCancelBtn;
       } else {
         btn.classList.add('hidden');
+        cancelBtn.classList.add('hidden');
       }
+    }
+
+    function clearSelection() {
+      selectedSlugs.clear();
+      document.querySelectorAll('#cardsGrid input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+      updateBatchBtn();
     }
 
     async function loadLinks() {
@@ -386,13 +398,16 @@ export const ADMIN_SCRIPT = `    // 注册 PWA Service Worker (仅注册，不�
                 '<img src="' + favicon + '" onerror="this.onerror=null;this.src=\\'/logo.svg\\'" alt="" class="w-11 h-11 rounded-lg bg-black/30 p-1 shrink-0 object-contain border border-zinc-700/50" />' +
                 '<div class="min-w-0">' +
                   '<div class="flex items-center gap-1.5">' +
-                    '<a href="/' + safeSlug + '" target="_blank" class="font-mono font-bold text-lg truncate hover:underline" style="color: var(--accent)">/' + safeSlug + '</a>' +
+                    '<button onclick="viewStats(\\'' + safeSlug + '\\')" class="font-mono font-bold text-lg truncate hover:underline cursor-pointer" style="color: var(--accent)">/' + safeSlug + '</button>' +
                   '</div>' +
                   '<div class="text-sm opacity-70 truncate mt-0.5">' + safeRemark + '</div>' +
                 '</div>' +
               '</div>' +
-              '<!-- Top-right action icons: copy link, QR code, checkbox -->' +
+              '<!-- Top-right action icons: open target, copy link, QR code, checkbox -->' +
               '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" title="Open target" class="p-2 rounded-lg hover:bg-white/10 text-sm opacity-75 hover:opacity-100 cursor-pointer">' +
+                  '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>' +
+                '</a>' +
                 '<button onclick="copyUrl(\\'' + safeSlug + '\\')" title="Copy" class="p-2 rounded-lg hover:bg-white/10 text-sm opacity-75 hover:opacity-100 cursor-pointer">' +
                   '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>' +
                 '</button>' +

@@ -107,6 +107,7 @@ ${ADMIN_CSS}  </style>
           </select>
           <span id="totalBadge" class="text-sm font-mono px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400">0</span>
           <button id="batchDelBtn" onclick="batchDelete()" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-red-500/20 text-red-400 border border-red-500/40 hover:bg-red-500/30 transition cursor-pointer"></button>
+          <button id="batchCancelBtn" onclick="clearSelection()" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-500/20 text-zinc-300 border border-zinc-500/40 hover:bg-zinc-500/30 transition cursor-pointer"></button>
         </div>
         <div class="flex items-center gap-2">
           <input id="linkSearch" name="link_search" type="text" autocomplete="off" oninput="debounceSearch()" class="bg-black/30 border border-zinc-700/60 rounded-xl px-4 py-2.5 text-sm w-full sm:w-64 focus:outline-none focus:border-emerald-500" />
