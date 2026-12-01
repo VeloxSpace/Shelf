@@ -1,5 +1,4 @@
 export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en');
-    let currentTab = 'links';
     let cachedLinks = [];
     const selectedSlugs = new Set();
 
@@ -69,32 +68,9 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       document.getElementById('themeDrawer').classList.toggle('hidden');
     }
 
-    function switchTab(tab) {
-      currentTab = tab;
-      ['links', 'analytics', 'realtime'].forEach(name => {
-        const view = document.getElementById('view' + name.charAt(0).toUpperCase() + name.slice(1));
-        const btn = document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1) + 'Btn');
-        if (name === tab) {
-          view.classList.remove('hidden');
-          btn.style.backgroundColor = 'var(--accent)';
-          btn.style.color = '#09090b';
-        } else {
-          view.classList.add('hidden');
-          btn.style.backgroundColor = 'transparent';
-          btn.style.color = 'inherit';
-        }
-      });
-      if (tab === 'analytics' || tab === 'realtime') {
-        loadAnalytics();
-      }
-    }
-
     function applyI18n() {
       const t = i18n[lang];
       document.getElementById('subtitle').textContent = t.subtitle;
-      document.getElementById('tabLinksBtn').textContent = t.tabLinks;
-      document.getElementById('tabAnalyticsBtn').textContent = t.tabAnalytics;
-      document.getElementById('tabRealtimeBtn').textContent = t.tabRealtime;
       document.getElementById('themeBtnText').textContent = t.themeBtn;
       document.getElementById('exportBtn').textContent = t.exportBtn;
       document.getElementById('importBtnText').textContent = t.importBtn;
@@ -112,11 +88,9 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       document.getElementById('optNewest').textContent = t.optNewest;
       document.getElementById('optAz').textContent = t.optAz;
       document.getElementById('optZa').textContent = t.optZa;
-      document.getElementById('optClicks').textContent = t.optClicks;
       const searchEl = document.getElementById('linkSearch');
       if (searchEl) searchEl.placeholder = t.searchPlaceholder;
       document.getElementById('refreshBtn').textContent = t.refreshBtn;
-      document.getElementById('realtimeRefreshBtn').textContent = t.refreshBtn;
       document.getElementById('lblTarget').textContent = t.lblTarget;
       document.getElementById('lblSlug').textContent = t.lblSlug;
       document.getElementById('lblRemark').textContent = t.lblRemark;
@@ -125,11 +99,6 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       document.getElementById('lblGeo').textContent = t.lblGeo;
       document.getElementById('cancelFormBtn').textContent = t.cancel;
       document.getElementById('submitFormBtn').textContent = t.save;
-      document.getElementById('statTotalLinksLabel').textContent = t.statTotalLinks;
-      document.getElementById('statTotalClicksLabel').textContent = t.statTotalClicks;
-      document.getElementById('topLinksTitle').textContent = t.topLinksTitle;
-      document.getElementById('topCountriesTitle').textContent = t.topCountriesTitle;
-      document.getElementById('realtimeTitleText').textContent = t.realtimeTitle;
       updateBatchBtn();
     }
 
@@ -139,7 +108,6 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       applyI18n();
       if (adminToken.trim()) {
         loadLinks();
-        if (currentTab !== 'links') loadAnalytics();
       }
     }
 
@@ -293,7 +261,7 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
                 '<img src="' + favicon + '" onerror="this.onerror=null;this.src=\\'/logo.svg\\'" alt="" class="w-11 h-11 rounded-lg bg-black/30 p-1 shrink-0 object-contain border border-zinc-700/50" />' +
                 '<div class="min-w-0">' +
                   '<div class="flex items-center gap-1.5">' +
-                    '<button onclick="viewStats(\\'' + safeSlug + '\\')" class="font-mono font-bold text-lg truncate hover:underline cursor-pointer" style="color: var(--accent)">/' + safeSlug + '</button>' +
+                    '<button onclick="copyUrl(\\'' + safeSlug + '\\')" class="font-mono font-bold text-lg truncate hover:underline cursor-pointer" style="color: var(--accent)">/' + safeSlug + '</button>' +
                   '</div>' +
                   '<div class="text-sm opacity-70 truncate mt-0.5">' + safeRemark + '</div>' +
                 '</div>' +
@@ -316,12 +284,9 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
             '<div class="flex items-center justify-between pt-1 border-t border-zinc-700/35 text-sm">' +
               '<div class="flex items-center gap-2 opacity-75 font-mono">' +
                 '<span>' + formatDate(l.created_at) + '</span>' +
-                '<span>•</span>' +
-                '<span class="text-emerald-400 font-semibold">' + Number(l.clicks || 0) + ' ' + escapeHtml(t.clicks) + '</span>' +
                 badges +
               '</div>' +
               '<div class="flex items-center gap-2.5">' +
-                '<button onclick="viewStats(\\'' + safeSlug + '\\')" class="text-purple-400 hover:underline cursor-pointer">' + escapeHtml(t.logs) + '</button>' +
                 '<button onclick="openEditModal(\\'' + safeSlug + '\\')" class="text-cyan-400 hover:underline cursor-pointer">' + escapeHtml(t.edit) + '</button>' +
                 '<button onclick="deleteLink(\\'' + safeSlug + '\\')" class="text-red-400 hover:underline cursor-pointer">' + escapeHtml(t.del) + '</button>' +
               '</div>' +
@@ -452,85 +417,10 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       modal.classList.add('flex');
     }
 
-    async function viewStats(slug) {
-      const t = i18n[lang];
-      const modal = document.getElementById('modalOverlay');
-      const content = document.getElementById('modalContent');
-      document.getElementById('modalTitle').textContent = t.modalLogs + slug;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      content.innerHTML = 'Loading...';
-      try {
-        const data = await api('/api/stats/' + encodeURIComponent(slug));
-        if (!data.logs.length) {
-          content.innerHTML = '<div class="opacity-50 py-6 text-center">' + escapeHtml(t.noLogs) + '</div>';
-          return;
-        }
-        content.innerHTML = data.logs.map(log => {
-          const safeCountry = escapeHtml(log.country || 'XX');
-          const safeCity = escapeHtml(log.city || '');
-          const safeAsn = escapeHtml(log.asn || '-');
-          const safeHash = escapeHtml(log.ip_hash || '');
-          const safeRef = escapeHtml(log.referer || 'Direct');
-          const safeUa = escapeHtml(log.user_agent || '');
-          const timeStr = escapeHtml(new Date(log.created_at * 1000).toLocaleString());
-
-          return '<div class="bg-black/35 border border-zinc-700/60 rounded-lg p-2.5 flex flex-col gap-1">' +
-            '<div class="flex justify-between font-mono">' +
-              '<span class="font-bold">[' + safeCountry + ' ' + safeCity + '] ASN:' + safeAsn + ' | Hash:' + safeHash + '</span>' +
-              '<span class="opacity-60">' + timeStr + '</span>' +
-            '</div>' +
-            '<div class="opacity-65 truncate font-mono">Ref: ' + safeRef + ' | UA: ' + safeUa + '</div>' +
-          '</div>';
-        }).join('');
-      } catch (e) {
-        content.innerHTML = '<div class="text-red-400">' + escapeHtml(e.message) + '</div>';
-      }
-    }
-
     function closeModal() {
       const modal = document.getElementById('modalOverlay');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-    }
-
-    async function loadAnalytics() {
-      if (!adminToken.trim()) return;
-      try {
-        const data = await api('/api/analytics');
-        document.getElementById('statTotalLinksVal').textContent = String(data.total_links || 0);
-        document.getElementById('statTotalClicksVal').textContent = String(data.total_clicks || 0);
-
-        const topLinksEl = document.getElementById('topLinksList');
-        topLinksEl.innerHTML = (data.top_links || []).map(item =>
-          '<div class="flex items-center justify-between bg-black/25 px-3 py-2 rounded-lg">' +
-            '<span class="font-mono font-bold truncate" style="color: var(--accent)">/' + escapeHtml(item.slug) + ' <span class="opacity-60 font-normal">(' + escapeHtml(item.remark || '-') + ')</span></span>' +
-            '<span class="font-mono font-bold shrink-0">' + Number(item.clicks || 0) + '</span>' +
-          '</div>'
-        ).join('') || '<div class="opacity-50">-</div>';
-
-        const countriesEl = document.getElementById('topCountriesList');
-        countriesEl.innerHTML = (data.countries || []).map(c =>
-          '<div class="flex items-center justify-between bg-black/25 px-3 py-2 rounded-lg">' +
-            '<span class="font-mono font-bold">' + escapeHtml(c.country || 'XX') + '</span>' +
-            '<span class="font-mono shrink-0">' + Number(c.count || 0) + '</span>' +
-          '</div>'
-        ).join('') || '<div class="opacity-50">-</div>';
-
-        const rtEl = document.getElementById('realtimeLogsList');
-        rtEl.innerHTML = (data.recent_logs || []).map(log =>
-          '<div class="bg-black/25 border border-zinc-700/40 rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 font-mono">' +
-            '<div class="truncate">' +
-              '<span class="font-bold" style="color: var(--accent)">/' + escapeHtml(log.slug) + '</span> ' +
-              '<span>[' + escapeHtml(log.country || 'XX') + ' ' + escapeHtml(log.city || '') + ']</span> ' +
-              '<span class="opacity-60">Ref: ' + escapeHtml(log.referer || 'Direct') + '</span>' +
-            '</div>' +
-            '<span class="opacity-60 shrink-0">' + escapeHtml(new Date(log.created_at * 1000).toLocaleTimeString()) + '</span>' +
-          '</div>'
-        ).join('') || '<div class="opacity-50 py-4 text-center">' + escapeHtml(i18n[lang].noLogs) + '</div>';
-      } catch (e) {
-        console.error(e);
-      }
     }
 
     async function exportBackup() {
@@ -571,7 +461,6 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       applyPattern(localStorage.getItem('shelf_pattern') || 'bg-pattern-grid');
     }
     applyI18n();
-    switchTab('links');
     // Login gate: validate the saved token before showing the dashboard
     (async () => {
       const ok = adminToken.trim() ? await checkAuth() : false;

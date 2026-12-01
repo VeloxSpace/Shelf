@@ -50,13 +50,6 @@ ${ADMIN_CSS}  </style>
         </div>
       </div>
 
-      <!-- Nav tabs: Links / Analytics / Realtime -->
-      <nav class="flex items-center gap-1 bg-black/25 p-1 rounded-xl border border-zinc-700/40 self-start lg:self-auto">
-        <button id="tabLinksBtn" onclick="switchTab('links')" class="px-5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer"></button>
-        <button id="tabAnalyticsBtn" onclick="switchTab('analytics')" class="px-5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer"></button>
-        <button id="tabRealtimeBtn" onclick="switchTab('realtime')" class="px-5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer"></button>
-      </nav>
-
       <!-- Right-side tools: theme, language, import/export, Token -->
       <div class="flex flex-wrap items-center gap-2">
         <button onclick="toggleThemeDrawer()" class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm flex items-center gap-1 transition cursor-pointer">
@@ -109,7 +102,6 @@ ${ADMIN_CSS}  </style>
             <option value="newest" id="optNewest"></option>
             <option value="az" id="optAz"></option>
             <option value="za" id="optZa"></option>
-            <option value="clicks" id="optClicks"></option>
           </select>
           <span id="totalBadge" class="text-sm font-mono px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400">0</span>
           <button id="batchDelBtn" onclick="batchDelete()" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-red-500/20 text-red-400 border border-red-500/40 hover:bg-red-500/30 transition cursor-pointer"></button>
@@ -125,43 +117,6 @@ ${ADMIN_CSS}  </style>
       <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </div>
 
-    <!-- ==================== TAB 2: Analytics ==================== -->
-    <div id="viewAnalytics" class="hidden space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="glass-panel border rounded-2xl p-5">
-          <div id="statTotalLinksLabel" class="text-sm opacity-70"></div>
-          <div id="statTotalLinksVal" class="text-3xl font-extrabold font-mono mt-1" style="color: var(--accent)">0</div>
-        </div>
-        <div class="glass-panel border rounded-2xl p-5">
-          <div id="statTotalClicksLabel" class="text-sm opacity-70"></div>
-          <div id="statTotalClicksVal" class="text-3xl font-extrabold font-mono mt-1 text-cyan-400">0</div>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="glass-panel border rounded-2xl p-5 space-y-3">
-          <h3 id="topLinksTitle" class="text-sm font-bold"></h3>
-          <div id="topLinksList" class="space-y-2 text-sm"></div>
-        </div>
-        <div class="glass-panel border rounded-2xl p-5 space-y-3">
-          <h3 id="topCountriesTitle" class="text-sm font-bold"></h3>
-          <div id="topCountriesList" class="space-y-2 text-sm"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== TAB 3: Realtime (24h) ==================== -->
-    <div id="viewRealtime" class="hidden space-y-4">
-      <div class="glass-panel border rounded-2xl p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 id="realtimeTitle" class="text-sm font-bold flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-            <span id="realtimeTitleText"></span>
-          </h3>
-          <button onclick="loadAnalytics()" class="text-sm px-2.5 py-1 rounded-lg border border-zinc-600/60 cursor-pointer" id="realtimeRefreshBtn"></button>
-        </div>
-        <div id="realtimeLogsList" class="space-y-2 text-sm"></div>
-      </div>
-    </div>
   </div>
 
   <!-- Footer: copyright + social links -->

@@ -76,7 +76,6 @@ apiRoutes.get('/links', async (c) => {
   let orderBy = 'created_at DESC';
   if (sort === 'az') orderBy = 'slug ASC';
   else if (sort === 'za') orderBy = 'slug DESC';
-  else if (sort === 'clicks') orderBy = 'clicks DESC';
 
   if (q) {
     const pattern = `%${q}%`;
@@ -253,38 +252,6 @@ apiRoutes.post('/links/batch-delete', async (c) => {
   await Promise.all(slugs.map((s) => c.env.KV.delete(`link:${s}`)));
 
   return c.json({ ok: true, deleted: slugs.length });
-});
-
-// Get per-link visitor detail logs
-apiRoutes.get('/stats/:slug', async (c) => {
-  const slug = c.req.param('slug');
-  const { results } = await c.env.DB.prepare(
-    'SELECT country, city, asn, ip_hash, referer, user_agent, created_at FROM click_logs WHERE slug = ? ORDER BY created_at DESC LIMIT 50'
-  )
-    .bind(slug)
-    .all();
-  return c.json({ logs: results });
-});
-
-// Global aggregate analytics (for the Analytics and Realtime tabs)
-apiRoutes.get('/analytics', async (c) => {
-  const now = Math.floor(Date.now() / 1000);
-  const since24h = now - 86400;
-
-  const [totals, topLinks, countries, recentLogs] = await Promise.all([
-    c.env.DB.prepare('SELECT COUNT(*) as total_links, COALESCE(SUM(clicks), 0) as total_clicks FROM links').first<{ total_links: number; total_clicks: number }>(),
-    c.env.DB.prepare('SELECT slug, target_url, remark, clicks FROM links ORDER BY clicks DESC LIMIT 8').all(),
-    c.env.DB.prepare('SELECT country, COUNT(*) as count FROM click_logs GROUP BY country ORDER BY count DESC LIMIT 10').all(),
-    c.env.DB.prepare('SELECT slug, country, city, asn, ip_hash, referer, user_agent, created_at FROM click_logs WHERE created_at >= ? ORDER BY created_at DESC LIMIT 40').bind(since24h).all()
-  ]);
-
-  return c.json({
-    total_links: totals?.total_links ?? 0,
-    total_clicks: totals?.total_clicks ?? 0,
-    top_links: topLinks.results,
-    countries: countries.results,
-    recent_logs: recentLogs.results
-  });
 });
 
 // Export a full JSON snapshot (also archive to R2 when bound)

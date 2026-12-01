@@ -8,15 +8,6 @@ export interface CachedLink {
   expires_at?: number | null;
 }
 
-async function hashIP(ip: string): Promise<string> {
-  const data = new TextEncoder().encode(ip + '_shelf_edge_salt');
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hash))
-    .slice(0, 8)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
 function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')
@@ -136,26 +127,6 @@ export async function handleEdgeRedirect(c: Context<{ Bindings: Bindings }>) {
   const country = (cf?.country as string) || 'XX';
   const finalUrl =
     (linkData.geo_rules && linkData.geo_rules[country]) || linkData.target_url;
-
-  c.executionCtx.waitUntil(
-    (async () => {
-      const ip = c.req.header('CF-Connecting-IP') || '0.0.0.0';
-      const ipHash = await hashIP(ip);
-      const city = (cf?.city as string) || '';
-      const asn = String(cf?.asn || '');
-      const ua = (c.req.header('User-Agent') || '').slice(0, 200);
-      const referer = (c.req.header('Referer') || '').slice(0, 200);
-
-      await c.env.DB.batch([
-        c.env.DB.prepare('UPDATE links SET clicks = clicks + 1 WHERE slug = ?').bind(slug),
-        c.env.DB.prepare(
-          'INSERT INTO click_logs (slug, country, city, asn, ip_hash, user_agent, referer, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-        ).bind(slug, country, city, asn, ipHash, ua, referer, now),
-      ]);
-    })().catch((err) => {
-      console.error(`[shelf] click logging failed for slug "${slug}":`, err);
-    })
-  );
 
   return c.redirect(finalUrl, 302);
 }
