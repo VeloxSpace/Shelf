@@ -6,7 +6,7 @@
   <h1>Shelf</h1>
 
   <p>
-    <strong>Simple, Fast, and Secure Edge ShortLink, Geo-Router & Telemetry Engine on Cloudflare.</strong>
+    <strong>Simple, Fast, and Secure Edge ShortLink & Geo-Router on Cloudflare.</strong>
   </p>
 
   <p>
@@ -43,7 +43,6 @@ Shelf is engineered from the ground up to run 100% on **Cloudflare's Global Edge
 | 🔒 **Edge Password Gate** | Protect sensitive endpoints or private subscriptions at the edge. Accepts strictly `POST` form verification to prevent password leakage in access logs or `Referer` headers. |
 | 🌍 **Country Geo-Routing** | Route visitors dynamically based on Cloudflare `cf.country` edge headers (e.g., `{"US": "https://...", "CN": "https://..."}`). |
 | ⏳ **Precision TTL Expiration** | Set hour-based link lifespans enforced simultaneously via KV `expirationTtl` and D1 timestamps, returning `410 Gone` upon expiry. |
-| 📊 **Non-Blocking Telemetry** | Asynchronous `ctx.waitUntil()` logging captures clicks, country/city, ASN, anonymized SHA-256 IP hashes, Referer, and User-Agent without blocking redirects. |
 | 📦 **Snapshot Export & R2 Sync** | One-click full JSON backup download, batch JSON import, and optional automatic archiving to **Cloudflare R2**. |
 
 ---
@@ -61,7 +60,6 @@ Shelf is engineered from the ground up to run 100% on **Cloudflare's Global Edge
                           │  2. Geo-Routing (cf.country resolution)   │
                           │                                           │
                           │  3. HTTP 302 Redirect (Immediate)         │
-                          │     └─ ctx.waitUntil() ──► Async Log D1   │
                           └───────────────────────────────────────────┘
 ```
 
@@ -127,12 +125,10 @@ All `/api/*` endpoints require `Authorization: Bearer <ADMIN_TOKEN>`.
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/links?q=&sort=` | List, search, and sort short links (`newest`, `az`, `za`, `clicks`). |
+| `GET` | `/api/links?q=&sort=` | List, search, and sort short links (`newest`, `az`, `za`). |
 | `POST` | `/api/links` | Create a new short link (auto-generates 7-char crypto slug if omitted). |
 | `PUT` | `/api/links/:slug` | Update destination URL, remark, password, TTL, or geo-rules. |
-| `DELETE` | `/api/links/:slug` | Delete a short link and purge KV cache + click logs. |
-| `GET` | `/api/stats/:slug` | Retrieve the latest 50 edge access logs for a specific slug. |
-| `GET` | `/api/analytics` | Fetch global click totals, top links, country breakdown, and 24h stream. |
+| `DELETE` | `/api/links/:slug` | Delete a short link and purge KV cache. |
 | `POST` | `/api/backup` | Export a full JSON snapshot (and archive to R2 if bound). |
 | `POST` | `/api/import` | Batch import links from a JSON snapshot. |
 
