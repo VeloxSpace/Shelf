@@ -261,7 +261,7 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
                 '<img src="' + favicon + '" onerror="this.onerror=null;this.src=\\'/logo.svg\\'" alt="" class="w-11 h-11 rounded-lg bg-black/30 p-1 shrink-0 object-contain border border-zinc-700/50" />' +
                 '<div class="min-w-0">' +
                   '<div class="flex items-center gap-1.5">' +
-                    '<button onclick="copyUrl(\\'' + safeSlug + '\\')" class="font-mono font-bold text-lg truncate hover:underline cursor-pointer" style="color: var(--accent)">/' + safeSlug + '</button>' +
+                    '<span class="font-mono font-bold text-lg truncate" style="color: var(--accent)">/' + safeSlug + '</span>' +
                   '</div>' +
                   '<div class="text-sm opacity-70 truncate mt-0.5">' + safeRemark + '</div>' +
                 '</div>' +
