@@ -12,7 +12,7 @@
   <p>
     <a href="#-features">Features</a> •
     <a href="#%EF%B8%8F-architecture">Architecture</a> •
-    <a href="#-one-click-deployment">Deployment</a> •
+    <a href="#-deployment">Deployment</a> •
     <a href="#-api-reference">API Reference</a>
   </p>
 
@@ -65,57 +65,74 @@ Shelf is engineered from the ground up to run 100% on **Cloudflare's Global Edge
 
 ---
 
-## 🚀 One-Click Deployment
+## 🚀 Deployment
 
-### 0. Prerequisites
+Two ways to deploy. Pick one. Neither puts real IDs into the repo —
+`wrangler.toml` only has placeholders; the real IDs come from variables
+you set yourself.
 
-- Node.js 18+ and npm installed.
-- A Cloudflare account. Log in to Wrangler first — without this step every
-  command below fails:
+### Method 1: Git Integration (no Node.js needed)
+
+1. Fork this repository to your own GitHub account.
+2. In the Cloudflare dashboard, create a **D1 database** named `shelf`
+   and a **KV namespace**. Copy their IDs.
+3. Open **Cloudflare Dashboard → Workers & Pages → Create → Workers →
+   Import a repository** and connect your fork.
+4. Configure the build settings:
+   - **Build command:** `npm install`
+   - **Deploy command:** `npm run deploy`
+5. Under **Settings → Variables and Secrets**, add these **build
+   variables** (not secrets — plain variables):
+   - `DEPLOY_D1_DATABASE_ID`: your D1 database ID
+   - `DEPLOY_KV_NAMESPACE_ID`: your KV namespace ID
+6. Add an encrypted secret:
+   - `ADMIN_TOKEN`: letters and digits only (see below).
+7. Push to `main` — every push auto-deploys. You will get a
+   `*.workers.dev` domain; attach a custom domain under
+   **Settings → Domains & Routes** if you want one.
+
+### Method 2: Wrangler CLI (Node.js 18+)
 
 ```bash
+# Clone and install
+git clone https://github.com/VeloxSpace/Shelf.git
+cd Shelf
+npm install
+
+# Log in to Cloudflare
 npx wrangler login
-```
 
-### 1. Provision Cloudflare Resources
-Create a **D1 Database** and a **KV Namespace** via Wrangler CLI:
-
-```bash
+# Create D1 and KV (D1 name must be shelf)
 npx wrangler d1 create shelf
 npx wrangler kv namespace create KV
-```
 
-The D1 name must be `shelf`, matching `database_name` in `wrangler.toml`.
-Copy the generated `database_id` and KV `id` into `wrangler.toml`
-(`[[d1_databases]]` and `[[kv_namespaces]]`).
-
-### 2. Set the admin password
-
-```bash
+# Set the IDs as environment variables, then deploy.
+# The deploy script generates the config, runs the migration, and deploys.
+export DEPLOY_D1_DATABASE_ID="your-d1-database-id"
+export DEPLOY_KV_NAMESPACE_ID="your-kv-namespace-id"
 npx wrangler secret put ADMIN_TOKEN
+npm run deploy
 ```
 
-Type a password made of letters and digits only. Other characters (such as
-`!` or spaces) make every login fail with `400 Bad Request`.
-Generate one with `openssl rand -hex 32`, or on Windows PowerShell with
+On Windows PowerShell, set the variables with
+`$env:DEPLOY_D1_DATABASE_ID="..."` and
+`$env:DEPLOY_KV_NAMESPACE_ID="..."` instead of `export`.
+
+### Admin password
+
+`ADMIN_TOKEN` is the dashboard login password. Use letters and digits
+only. Other characters (such as `!` or spaces) make every login fail
+with `400 Bad Request`. Generate one with `openssl rand -hex 32`, or on
+Windows PowerShell with
 `[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")`.
 
-### 3. Create the tables and deploy
+### How it works
 
-```bash
-npx wrangler d1 migrations apply DB --remote
-npx wrangler deploy
-```
-
-### 4. Deploy via Git Integration (alternative to step 3)
-1. Push this repository to your GitHub account (`https://github.com/VeloxSpace/Shelf`).
-2. Open **Cloudflare Dashboard → Workers & Pages → Create → Workers → Import a repository**.
-3. Configure the build settings:
-   - **Build command:** `npm install`
-   - **Deploy command:** `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`
-4. Navigate to **Settings → Variables and Secrets** and add an encrypted secret:
-   - `ADMIN_TOKEN`: letters and digits only (see step 2).
-5. Attach your custom domain under **Settings → Domains & Routes**.
+`scripts/deploy.mjs` reads `DEPLOY_D1_DATABASE_ID` and
+`DEPLOY_KV_NAMESPACE_ID`, fills them into `wrangler.toml`, writes a
+gitignored `wrangler.deploy.toml`, runs the D1 migration, and deploys.
+The generated config is never committed, so no real IDs ever land in
+the repo.
 
 ---
 

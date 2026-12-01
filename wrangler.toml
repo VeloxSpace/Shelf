@@ -9,17 +9,17 @@ binding = "ASSETS"
 [observability]
 enabled = true
 
-# D1 database (replace with your own Cloudflare D1 database_id before deploying)
+# D1 database (set DEPLOY_D1_DATABASE_ID before deploying; see scripts/deploy.mjs)
 [[d1_databases]]
 binding = "DB"
 database_name = "shelf"
-database_id = "17f2ca29-5151-42d7-83b4-15c954e20a92"
+database_id = "__DEPLOY_D1_DATABASE_ID__"
 migrations_dir = "migrations"
 
-# KV edge cache (replace with your own Cloudflare KV namespace id before deploying)
+# KV edge cache (set DEPLOY_KV_NAMESPACE_ID before deploying; see scripts/deploy.mjs)
 [[kv_namespaces]]
 binding = "KV"
-id = "3c3545ab285a4959a4b48770a107a2a3"
+id = "__DEPLOY_KV_NAMESPACE_ID__"
 
 
 # Optional: R2 bucket for one-click full JSON disaster-recovery backups
