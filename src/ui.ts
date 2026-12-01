@@ -1,5 +1,11 @@
 import { ADMIN_CSS } from './ui/styles';
-import { ADMIN_SCRIPT } from './ui/script';
+import { ADMIN_SCRIPT_SETUP } from './ui/script-setup';
+import { ADMIN_SCRIPT_I18N } from './ui/script-i18n';
+import { ADMIN_SCRIPT_CORE } from './ui/script';
+
+// The admin script is split into three parts (setup + i18n data + core logic);
+// concatenated here so the shipped JS is identical to the former single bundle.
+const ADMIN_SCRIPT = ADMIN_SCRIPT_SETUP + ADMIN_SCRIPT_I18N + ADMIN_SCRIPT_CORE;
 
 export function renderAdminUI(): string {
   return `<!DOCTYPE html>
@@ -32,7 +38,7 @@ ${ADMIN_CSS}  </style>
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
           <a href="/" class="flex items-center gap-3 group">
-            <img src="/logo.svg" alt="Shelf" class="w-12 h-12 shrink-0 group-hover:scale-105 transition" />
+            <img id="headerLogo" src="/logo.svg" alt="Shelf" class="w-12 h-12 shrink-0 group-hover:scale-105 transition" />
             <div>
               <div class="flex items-center gap-2">
                 <h1 class="text-2xl font-bold tracking-tight" style="color: var(--accent)">Shelf</h1>
@@ -161,7 +167,7 @@ ${ADMIN_CSS}  </style>
   <!-- Footer: copyright + social links -->
   <footer class="max-w-6xl mx-auto px-6 py-6 mt-8 border-t border-zinc-700/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
     <div class="flex items-center gap-2">
-      <img src="/logo.svg" alt="Shelf" class="w-5 h-5 rounded" />
+      <img id="footerLogo" src="/logo.svg" alt="Shelf" class="w-5 h-5 rounded" />
       <span>Copyright © 2026 Velox | All rights reserved.</span>
     </div>
     <div class="flex items-center gap-4">
@@ -236,7 +242,7 @@ ${ADMIN_CSS}  </style>
   <!-- 登录门禁：未验证 token 前遮住整个后台 -->
   <div id="loginGate" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(9,9,11,0.92); backdrop-filter: blur(8px);">
     <div class="glass-panel border rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-white p-1.5 shadow-lg"><img src="/logo.svg" alt="Shelf" class="w-full h-full" /></div>
+      <div class="w-14 h-14 mx-auto"><img src="/logo-light.svg" alt="Shelf" class="w-full h-full" /></div>
       <h2 class="text-lg font-bold" style="color: var(--accent, #10b981)">Shelf</h2>
       <p id="loginDesc" class="text-sm opacity-70"></p>
       <form id="loginForm" onsubmit="submitLogin(); return false;" class="space-y-4">

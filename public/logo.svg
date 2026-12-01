@@ -1,22 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
-  <!-- White rounded-square background -->
   <rect width="100" height="100" rx="22" fill="#FFFFFF"/>
-
-  <!-- Main S -->
-  <path d="M68 26
-          C68 26 78 26 78 38
-          C78 50 68 52 58 52
-          L44 52
-          C32 52 24 60 24 70
-          C24 82 36 86 48 86
-          L70 86
-          C80 86 86 78 86 70"
-        stroke="#173C30"
-        stroke-width="11"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        fill="none"/>
-
-  <!-- Middle accent bar -->
-  <rect x="42" y="49" width="22" height="6" rx="3" fill="#79AD76"/>
+  <!-- S: top lobe bulges left, bottom lobe bulges right -->
+  <path d="M70 24 C56 24 46 32 46 42 C46 52 58 56 70 56 C82 56 88 64 88 74 C88 84 78 90 66 90 C54 90 44 86 40 78" stroke="#173C30" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <!-- Middle light accent segment -->
+  <path d="M48 56 C54 56 60 54 64 50" stroke="#79AD76" stroke-width="8" stroke-linecap="round" fill="none"/>
 </svg>

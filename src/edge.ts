@@ -26,6 +26,22 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
+// Verify a link password. Stored format is "sha256$<salt>$<hash>" (see api.ts);
+// legacy plaintext passwords (if any) are still accepted so old links keep working.
+async function verifyLinkPassword(input: string, stored: string): Promise<boolean> {
+  if (!stored) return false;
+  if (stored.startsWith('sha256$')) {
+    const parts = stored.split('$');
+    if (parts.length !== 3) return false;
+    const [, salt, expectedHash] = parts;
+    const data = new TextEncoder().encode(salt + ':' + input);
+    const hash = await crypto.subtle.digest('SHA-256', data);
+    const hashHex = Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    return hashHex === expectedHash;
+  }
+  return input === stored;
+}
+
 function renderPasswordGate(slug: string, error = false): string {
   const safeSlug = escapeHtml(slug);
   return `<!DOCTYPE html>
@@ -93,7 +109,9 @@ export async function handleEdgeRedirect(c: Context<{ Bindings: Bindings }>) {
     }
 
     c.executionCtx.waitUntil(
-      c.env.KV.put(`link:${slug}`, JSON.stringify(linkData), kvOptions)
+      c.env.KV.put(`link:${slug}`, JSON.stringify(linkData), kvOptions).catch((err) => {
+        console.error(`[shelf] KV backfill failed for slug "${slug}":`, err);
+      })
     );
   }
 
@@ -108,7 +126,8 @@ export async function handleEdgeRedirect(c: Context<{ Bindings: Bindings }>) {
       return c.html(renderPasswordGate(slug, false), 401);
     }
     const form = await c.req.parseBody();
-    if (form['pwd'] !== linkData.password) {
+    const input = String(form['pwd'] || '');
+    if (!(await verifyLinkPassword(input, linkData.password))) {
       return c.html(renderPasswordGate(slug, true), 401);
     }
   }
@@ -133,7 +152,9 @@ export async function handleEdgeRedirect(c: Context<{ Bindings: Bindings }>) {
           'INSERT INTO click_logs (slug, country, city, asn, ip_hash, user_agent, referer, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         ).bind(slug, country, city, asn, ipHash, ua, referer, now),
       ]);
-    })()
+    })().catch((err) => {
+      console.error(`[shelf] click logging failed for slug "${slug}":`, err);
+    })
   );
 
   return c.redirect(finalUrl, 302);

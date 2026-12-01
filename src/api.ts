@@ -4,7 +4,14 @@ import { CachedLink } from './edge';
 
 export const apiRoutes = new Hono<{ Bindings: Bindings }>();
 
-const RESERVED_SLUGS = new Set(['admin', 'api', 'logo']);
+// Reserved slugs: route names and static-asset basenames a custom slug must never shadow.
+// Note: slugs cannot contain dots (regex below), so dotted asset names like "sw.js" are
+// unreachable as slugs; their dotless basenames are blocked here for safety.
+const RESERVED_SLUGS = new Set([
+  'admin', 'api', 'logo', 'logo-light',
+  'favicon', 'robots',
+  'sw', 'manifest', 'icon-192', 'icon-512', 'apple-touch-icon',
+]);
 const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
 function generateRandomSlug(length = 7): string {
@@ -15,6 +22,44 @@ function generateRandomSlug(length = 7): string {
     result += ALPHABET[bytes[i] % ALPHABET.length];
   }
   return result;
+}
+
+// Link passwords are stored hashed (SHA-256 + random per-link salt), never plaintext.
+// Stored format: "sha256$<salt-hex>$<hash-hex>". Legacy plaintext passwords (if any)
+// are still accepted on verify, so old links keep working.
+async function hashLinkPassword(password: string): Promise<string> {
+  const saltBytes = new Uint8Array(8);
+  crypto.getRandomValues(saltBytes);
+  const salt = Array.from(saltBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+  const data = new TextEncoder().encode(salt + ':' + password);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  const hashHex = Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `sha256$${salt}$${hashHex}`;
+}
+
+function isHashedPassword(stored: string): boolean {
+  return stored.startsWith('sha256$');
+}
+
+// Normalize a password for storage: keep an already-hashed value as-is (export/re-import),
+// hash a plaintext one. Empty stays empty (no password).
+async function normalizePasswordForStorage(password: string): Promise<string> {
+  if (!password) return '';
+  if (isHashedPassword(password)) return password;
+  return hashLinkPassword(password);
+}
+
+// Simple KV-backed rate limiter (coarse, per-IP). Returns true when the request is allowed.
+async function checkRateLimit(
+  kv: KVNamespace,
+  key: string,
+  limit: number,
+  windowSeconds: number
+): Promise<boolean> {
+  const count = Number((await kv.get(key)) || 0);
+  if (count >= limit) return false;
+  await kv.put(key, String(count + 1), { expirationTtl: windowSeconds });
+  return true;
 }
 
 function buildKvOptions(expiresAt: number | null, now: number): KVNamespacePutOptions {
@@ -51,6 +96,12 @@ apiRoutes.get('/links', async (c) => {
 
 // Create a short link (plain INSERT to avoid overwriting on collision; random slug collision auto-retries)
 apiRoutes.post('/links', async (c) => {
+  // Rate limit: 30 creates per minute per IP (admin is single-user; this stops token-abuse floods)
+  const clientIp = c.req.header('CF-Connecting-IP') || 'unknown';
+  if (!(await checkRateLimit(c.env.KV, `ratelimit:create:${clientIp}`, 30, 60))) {
+    return c.text('Too Many Requests: slow down', 429);
+  }
+
   const body = await c.req.json();
   const target_url = String(body.target_url || '').trim();
   if (!/^https?:\/\//i.test(target_url)) {
@@ -64,7 +115,7 @@ apiRoutes.post('/links', async (c) => {
 
   const isCustom = Boolean(rawSlug);
   const remark = String(body.remark || '').trim();
-  const password = String(body.password || '').trim();
+  const password = await normalizePasswordForStorage(String(body.password || '').trim());
   const ttlHours = body.ttl_hours ? Number(body.ttl_hours) : 0;
   const now = Math.floor(Date.now() / 1000);
   const expires_at = ttlHours > 0 ? now + Math.floor(ttlHours * 3600) : null;
@@ -143,7 +194,7 @@ apiRoutes.put('/links/:slug', async (c) => {
   }
 
   const remark = String(body.remark || '').trim();
-  const password = String(body.password || '').trim();
+  const password = await normalizePasswordForStorage(String(body.password || '').trim());
   const ttlHours = body.ttl_hours ? Number(body.ttl_hours) : 0;
   const now = Math.floor(Date.now() / 1000);
   const expires_at =
@@ -271,7 +322,7 @@ apiRoutes.post('/import', async (c) => {
     if (!/^https?:\/\//i.test(target_url)) continue;
 
     const remark = String(item.remark || '');
-    const password = String(item.password || '');
+    const password = await normalizePasswordForStorage(String(item.password || ''));
     const geo_rules = typeof item.geo_rules === 'string' ? item.geo_rules : JSON.stringify(item.geo_rules || {});
     const expires_at = item.expires_at ? Number(item.expires_at) : null;
     const clicks = item.clicks ? Number(item.clicks) : 0;
