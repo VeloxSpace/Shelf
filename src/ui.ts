@@ -107,10 +107,10 @@ ${ADMIN_CSS}  </style>
           </select>
           <span id="totalBadge" class="text-sm font-mono px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400">0</span>
           <button id="batchDelBtn" onclick="batchDelete()" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-red-500/20 text-red-400 border border-red-500/40 hover:bg-red-500/30 transition cursor-pointer"></button>
-          <button id="batchCancelBtn" onclick="clearSelection()" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-500/20 text-zinc-300 border border-zinc-500/40 hover:bg-zinc-500/30 transition cursor-pointer"></button>
+          <button id="batchCancelBtn" onclick="clearSelection()" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-500/20 border border-zinc-500/40 hover:bg-zinc-500/30 transition cursor-pointer"></button>
         </div>
         <div class="flex items-center gap-2">
-          <input id="linkSearch" name="link_search" type="search" autocomplete="off" oninput="debounceSearch()" class="bg-black/30 border border-zinc-700/60 rounded-xl px-4 py-2.5 text-sm w-full sm:w-64 focus:outline-none focus:border-emerald-500" />
+          <div id="searchSlot"></div>
           <button id="refreshBtn" onclick="loadLinks()" class="glass-panel border hover:opacity-80 px-4 py-2.5 rounded-xl text-sm transition cursor-pointer"></button>
         </div>
       </div>
@@ -239,8 +239,10 @@ ${ADMIN_CSS}  </style>
       <div class="w-14 h-14 mx-auto rounded-2xl bg-white p-1.5 shadow-lg"><img src="/logo.svg" alt="Shelf" class="w-full h-full" /></div>
       <h2 class="text-lg font-bold" style="color: var(--accent, #10b981)">Shelf</h2>
       <p id="loginDesc" class="text-sm opacity-70"></p>
-      <input id="loginTokenInput" type="password" class="w-full bg-black/35 border border-zinc-700/70 rounded-xl px-3.5 py-2.5 text-sm font-mono text-center focus:outline-none focus:border-emerald-500" />
-      <button id="loginBtn" onclick="submitLogin()" class="w-full px-5 py-2.5 rounded-xl text-sm font-bold text-zinc-950 cursor-pointer" style="background-color: var(--accent, #10b981)"></button>
+      <form id="loginForm" onsubmit="submitLogin(); return false;" class="space-y-4">
+        <input id="loginTokenInput" type="password" name="password" autocomplete="new-password" class="w-full bg-black/35 border border-zinc-700/70 rounded-xl px-3.5 py-2.5 text-sm font-mono text-center focus:outline-none focus:border-emerald-500" />
+        <button id="loginBtn" type="submit" class="w-full px-5 py-2.5 rounded-xl text-sm font-bold text-zinc-950 cursor-pointer" style="background-color: var(--accent, #10b981)"></button>
+      </form>
       <p id="loginError" class="text-sm text-red-400 hidden"></p>
       <a href="/" id="backHomeLink" class="block text-sm opacity-60 hover:opacity-100 underline"></a>
     </div>
