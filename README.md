@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://github.com/VeloxSpace/Shelf">
-    <img src="./public/logo.svg" alt="Shelf Logo" width="84" height="84" />
+    <img src="./public/logo.svg?v=2" alt="Shelf Logo" width="84" height="84" />
   </a>
 
   <h1>Shelf</h1>
