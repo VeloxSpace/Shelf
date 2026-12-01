@@ -9,7 +9,7 @@ binding = "ASSETS"
 [observability]
 enabled = true
 
-# D1 与 KV 绑定在 Worker 后台设置（Settings → Variables），不在此文件里放 ID。
+# D1 and KV bindings are set in the Worker dashboard (Settings -> Variables), not in this file.
 
 # 可选：R2 存储桶，用于一键导出全量 JSON 灾难恢复备份
 # [[r2_buckets]]
