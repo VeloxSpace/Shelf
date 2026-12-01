@@ -90,6 +90,11 @@ you set yourself.
 7. Push to `main` — every push auto-deploys. You will get a
    `*.workers.dev` domain; attach a custom domain under
    **Settings → Domains & Routes** if you want one.
+8. After the first deploy, check **Settings → Bindings**. The deploy
+   normally adds the D1 (`DB`) and KV (`KV`) bindings automatically.
+   If they are missing, add them manually: **Add binding → D1
+   database → `DB` → `shelf`**, and **Add binding → KV namespace →
+   `KV` → `shelf`**.
 
 ### Method 2: Wrangler CLI (Node.js 18+)
 
