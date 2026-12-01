@@ -39,4 +39,36 @@ export const ADMIN_CSS = `    :root {
       background-image: radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.18), transparent 40%),
                         radial-gradient(circle at 85% 80%, rgba(99, 102, 241, 0.18), transparent 45%);
     }
+    .back-to-top {
+      position: fixed;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      z-index: 40;
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 9999px;
+      background-color: var(--accent);
+      color: #09090b;
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      border: none;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      cursor: pointer;
+    }
+    .back-to-top.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .back-to-top:hover {
+      filter: brightness(1.1);
+    }
 `;

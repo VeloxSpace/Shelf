@@ -14,6 +14,40 @@ export function renderLandingPage(): string {
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .back-to-top {
+      position: fixed;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      z-index: 40;
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 9999px;
+      background-color: #10b981;
+      color: #09090b;
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      border: none;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      cursor: pointer;
+    }
+    .back-to-top.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .back-to-top:hover {
+      filter: brightness(1.05);
+    }
+  </style>
 </head>
 <body class="bg-white text-zinc-900 antialiased selection:bg-zinc-900 selection:text-white">
   <!-- Top navigation bar -->
@@ -163,10 +197,18 @@ export function renderLandingPage(): string {
     </div>
   </footer>
 
-${LANDING_I18N_SCRIPT}  <script>
+${LANDING_I18N_SCRIPT}  <!-- Back to top button -->
+  <button id="backToTop" title="Back to top" class="back-to-top">↑</button>
+  <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
     }
+    // Back to top button: show after scrolling down, smooth-scroll to top on click
+    const backToTopBtn = document.getElementById('backToTop');
+    const toggleBackToTop = () => backToTopBtn.classList.toggle('visible', window.scrollY > 300);
+    window.addEventListener('scroll', toggleBackToTop, { passive: true });
+    backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    toggleBackToTop();
   </script>
 </body>
 </html>`;

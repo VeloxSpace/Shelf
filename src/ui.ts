@@ -212,6 +212,9 @@ ${ADMIN_CSS}  </style>
   <!-- Copy feedback toast (replaces blocking alert) -->
   <div id="copyToast" class="fixed left-1/2 bottom-8 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-500 text-zinc-950 shadow-2xl"></div>
 
+  <!-- Back to top button -->
+  <button id="backToTop" title="Back to top" class="back-to-top">↑</button>
+
   <script>
 ${ADMIN_SCRIPT}  </script>
 </body>

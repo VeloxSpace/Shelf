@@ -14,12 +14,34 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
         .replace(/'/g, '&#39;');
     }
 
+    // Site favicon: try the site's own /favicon.ico first so sites whose icon
+    // Google has not indexed (e.g. a blog with only favicon.png) still show
+    // their own logo; faviconFallback() walks the chain on error.
     function getFaviconUrl(targetUrl) {
       try {
         const u = new URL(targetUrl);
-        return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(u.hostname) + '&sz=64';
+        return u.origin + '/favicon.ico';
       } catch {
         return '/logo.svg';
+      }
+    }
+
+    // Favicon fallback chain: /favicon.ico -> /favicon.png -> Google s2 -> Shelf logo
+    function faviconFallback(img) {
+      try {
+        const src = img.src;
+        const u = new URL(src);
+        if (src.endsWith('/favicon.ico')) {
+          img.src = u.origin + '/favicon.png';
+        } else if (src.endsWith('/favicon.png')) {
+          img.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(u.hostname) + '&sz=64';
+        } else {
+          img.onerror = null;
+          img.src = '/logo.svg';
+        }
+      } catch {
+        img.onerror = null;
+        img.src = '/logo.svg';
       }
     }
 
@@ -258,7 +280,7 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
           return '<div class="glass-panel border rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-emerald-500/50 transition shadow-md">' +
             '<div class="flex items-start justify-between gap-2">' +
               '<div class="flex items-center gap-2.5 min-w-0">' +
-                '<img src="' + favicon + '" onerror="this.onerror=null;this.src=\\'/logo.svg\\'" alt="" class="w-11 h-11 rounded-lg bg-black/30 p-1 shrink-0 object-contain border border-zinc-700/50" />' +
+                '<img src="' + favicon + '" onerror="faviconFallback(this)" alt="" class="w-11 h-11 rounded-lg bg-black/30 p-1 shrink-0 object-contain border border-zinc-700/50" />' +
                 '<div class="min-w-0">' +
                   '<div class="flex items-center gap-1.5">' +
                     '<span class="font-mono font-bold text-lg truncate" style="color: var(--accent)">/' + safeSlug + '</span>' +
@@ -463,6 +485,12 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       applyPattern(localStorage.getItem('shelf_pattern') || 'bg-pattern-grid');
     }
     applyI18n();
+    // Back to top button: show after scrolling down, smooth-scroll to top on click
+    const backToTopBtn = document.getElementById('backToTop');
+    const toggleBackToTop = () => backToTopBtn.classList.toggle('visible', window.scrollY > 300);
+    window.addEventListener('scroll', toggleBackToTop, { passive: true });
+    backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    toggleBackToTop();
     // Login gate: validate the saved token before showing the dashboard
     (async () => {
       const ok = adminToken.trim() ? await checkAuth() : false;
