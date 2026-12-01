@@ -24,3 +24,4 @@ if (!dry) {
   execSync('npx wrangler d1 migrations apply DB --remote --config wrangler.deploy.toml', { stdio: 'inherit' });
 }
 execSync(`npx wrangler deploy --config wrangler.deploy.toml${dry ? ' --dry-run' : ''}`, { stdio: 'inherit' });
+// Test push: verify Workers Builds auto-deploy with build variables set.
