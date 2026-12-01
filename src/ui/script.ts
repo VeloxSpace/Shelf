@@ -446,6 +446,8 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
         loadLinks();
       } catch (e) {
         alert('Import failed: ' + e.message);
+        // Refresh anyway so any links that did land before the failure show up
+        loadLinks();
       } finally {
         event.target.value = '';
       }

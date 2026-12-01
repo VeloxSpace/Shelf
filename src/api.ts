@@ -273,15 +273,19 @@ apiRoutes.post('/backup', async (c) => {
   return c.json({ ok: true, count: results.length, snapshot: JSON.parse(snapshot) });
 });
 
-// Import a JSON snapshot to restore data
+// Import a JSON snapshot to restore data.
+// Batch the D1 writes (one round-trip per 50 links, not one per link) so a
+// large import finishes before the Worker request times out; the old
+// one-by-one loop stalled at 49/76 on a real restore.
 apiRoutes.post('/import', async (c) => {
   const body = await c.req.json();
   const items = Array.isArray(body.links) ? body.links : [];
   if (!items.length) return c.text('No valid links array found in JSON', 400);
 
   const now = Math.floor(Date.now() / 1000);
-  let imported = 0;
 
+  // Validate and normalize everything first (no I/O yet)
+  const valid: Array<{ slug: string; target_url: string; remark: string; password: string; geo_rules: string; expires_at: number | null; clicks: number; created_at: number }> = [];
   for (const item of items) {
     const slug = String(item.slug || '').trim();
     const target_url = String(item.target_url || '').trim();
@@ -294,24 +298,39 @@ apiRoutes.post('/import', async (c) => {
     const expires_at = item.expires_at ? Number(item.expires_at) : null;
     const clicks = item.clicks ? Number(item.clicks) : 0;
     const created_at = item.created_at ? Number(item.created_at) : now;
+    valid.push({ slug, target_url, remark, password, geo_rules, expires_at, clicks, created_at });
+  }
+  if (!valid.length) return c.json({ ok: true, imported: 0 });
 
-    const result = await c.env.DB.prepare(
-      `INSERT OR IGNORE INTO links (slug, target_url, remark, password, geo_rules, expires_at, clicks, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-      .bind(slug, target_url, remark, password, geo_rules, expires_at, clicks, created_at)
-      .run();
-    if ((result.meta?.changes ?? 0) === 0) continue;
-
-    const cachePayload: CachedLink = {
-      target_url,
-      password,
-      geo_rules: JSON.parse(geo_rules || '{}'),
-      expires_at,
-    };
-    await c.env.KV.put(`link:${slug}`, JSON.stringify(cachePayload), buildKvOptions(expires_at, now));
-    imported++;
+  // Batch-insert into D1 in chunks of 50
+  const BATCH_SIZE = 50;
+  const inserted: typeof valid = [];
+  for (let i = 0; i < valid.length; i += BATCH_SIZE) {
+    const chunk = valid.slice(i, i + BATCH_SIZE);
+    const stmts = chunk.map((v) =>
+      c.env.DB.prepare(
+        `INSERT OR IGNORE INTO links (slug, target_url, remark, password, geo_rules, expires_at, clicks, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(v.slug, v.target_url, v.remark, v.password, v.geo_rules, v.expires_at, v.clicks, v.created_at)
+    );
+    const results = await c.env.DB.batch(stmts);
+    results.forEach((r, idx) => {
+      if ((r.meta?.changes ?? 0) > 0) inserted.push(chunk[idx]);
+    });
   }
 
-  return c.json({ ok: true, imported });
+  // Refresh the KV redirect cache for newly inserted links, in parallel
+  await Promise.all(
+    inserted.map((v) => {
+      const cachePayload: CachedLink = {
+        target_url: v.target_url,
+        password: v.password,
+        geo_rules: JSON.parse(v.geo_rules || '{}'),
+        expires_at: v.expires_at,
+      };
+      return c.env.KV.put(`link:${v.slug}`, JSON.stringify(cachePayload), buildKvOptions(v.expires_at, now));
+    })
+  );
+
+  return c.json({ ok: true, imported: inserted.length });
 });
