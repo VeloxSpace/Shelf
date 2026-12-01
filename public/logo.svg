@@ -1,7 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
-  <rect width="100" height="100" rx="22" fill="#FFFFFF"/>
-  <!-- S: top lobe bulges left, bottom lobe bulges right -->
-  <path d="M70 24 C56 24 46 32 46 42 C46 52 58 56 70 56 C82 56 88 64 88 74 C88 84 78 90 66 90 C54 90 44 86 40 78" stroke="#173C30" stroke-width="9" stroke-linecap="round" fill="none"/>
-  <!-- Middle light accent segment -->
-  <path d="M48 56 C54 56 60 54 64 50" stroke="#79AD76" stroke-width="8" stroke-linecap="round" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <path
+    d="M79 22 H39 C19 22 19 44 38 51 L64 60 C82 66 81 83 62 83 H23"
+    fill="none"
+    stroke="#123D32"
+    stroke-width="13"
+    stroke-linecap="butt"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M57 43 H74"
+    stroke="#75AB78"
+    stroke-width="8"
+    stroke-linecap="round"
+  />
 </svg>
