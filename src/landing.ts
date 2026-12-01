@@ -43,13 +43,13 @@ export function renderLandingPage(): string {
   <section class="max-w-4xl mx-auto px-6 pt-20 pb-16 text-center space-y-6">
     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 text-xs font-medium">
       <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-      <span id="heroBadge">Edge-Native URL Shortener & Analytics</span>
+      <span id="heroBadge">Edge-Native URL Shortener</span>
     </div>
     <h1 id="heroTitle" class="text-4xl sm:text-6xl font-extrabold tracking-tight text-zinc-950 leading-tight">
       简单、快速、安全的<br class="hidden sm:inline" />短链接生成器
     </h1>
     <p id="heroDesc" class="max-w-2xl mx-auto text-base sm:text-lg text-zinc-500 leading-relaxed">
-      基于 Cloudflare 全球边缘网络构建的开源短链引擎，毫秒级响应、实时流量分析、零服务器运维成本。
+      基于 Cloudflare 全球边缘网络构建的开源短链引擎，毫秒级响应、零服务器运维成本。
     </p>
     <div class="pt-2 flex flex-wrap items-center justify-center gap-4">
       <a id="heroPrimaryBtn" href="/admin" class="bg-zinc-900 hover:bg-zinc-800 text-white font-semibold px-6 py-3 rounded-xl text-sm shadow-sm transition">
@@ -75,11 +75,11 @@ export function renderLandingPage(): string {
         <h3 id="f1Title" class="font-bold text-base">URL 缩短</h3>
         <p id="f1Desc" class="text-sm text-zinc-500 leading-relaxed">Write-Through 双层缓存架构，KV 边缘直出配合 D1 持久化存储，全球节点 10ms 内完成 302 跳转。</p>
       </div>
-      <!-- 2. Analytics -->
+      <!-- 2. Export & Import -->
       <div class="p-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 hover:bg-white hover:shadow-md transition space-y-3">
-        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-600 flex items-center justify-center font-bold text-lg">📊</div>
-        <h3 id="f2Title" class="font-bold text-base">数据分析</h3>
-        <p id="f2Desc" class="text-sm text-zinc-500 leading-relaxed">异步无阻塞采集点击量、访客国家与城市分布、ASN 运营商、Referer 来源及匿名化独立访客统计。</p>
+        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-600 flex items-center justify-center font-bold text-lg">📦</div>
+        <h3 id="f2Title" class="font-bold text-base">导出导入</h3>
+        <p id="f2Desc" class="text-sm text-zinc-500 leading-relaxed">一键导出完整 JSON 备份，批量导入恢复链接，支持自动归档到 Cloudflare R2。</p>
       </div>
       <!-- 3. Serverless -->
       <div class="p-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 hover:bg-white hover:shadow-md transition space-y-3">
@@ -137,7 +137,7 @@ export function renderLandingPage(): string {
     <div class="bg-zinc-950 text-white rounded-3xl p-10 sm:p-14 text-center space-y-6 shadow-xl">
       <h2 id="ctaTitle" class="text-2xl sm:text-4xl font-extrabold tracking-tight">准备好部署你自己的 Shelf 了吗？</h2>
       <p id="ctaDesc" class="max-w-xl mx-auto text-sm sm:text-base text-zinc-400">
-        Fork 仓库，绑定你的 Cloudflare D1 与 KV，一分钟内即可拥有专属的高速短链与流量分析平台。
+        Fork 仓库，绑定你的 Cloudflare D1 与 KV，一分钟内即可拥有专属的高速短链平台。
       </p>
       <div class="pt-2 flex flex-wrap items-center justify-center gap-4">
         <a id="ctaDeployBtn" href="https://github.com/VeloxSpace/Shelf" target="_blank" rel="noopener noreferrer"
