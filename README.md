@@ -67,11 +67,11 @@ Shelf is engineered from the ground up to run 100% on **Cloudflare's Global Edge
 
 ## 🚀 Deployment
 
-Two ways to deploy. Pick one. Neither puts real IDs into the repo —
+Deploy with Git Integration. No real IDs go into the repo —
 `wrangler.toml` only has placeholders; the real IDs come from variables
 you set yourself.
 
-### Method 1: Git Integration (no Node.js needed)
+### Git Integration (no Node.js needed)
 
 1. Fork this repository to your own GitHub account.
 2. In the Cloudflare dashboard, create a **D1 database** named `shelf`
@@ -95,33 +95,6 @@ you set yourself.
    If they are missing, add them manually: **Add binding → D1
    database → `DB` → `shelf`**, and **Add binding → KV namespace →
    `KV` → `shelf`**.
-
-### Method 2: Wrangler CLI (Node.js 18+)
-
-```bash
-# Clone and install
-git clone https://github.com/VeloxSpace/Shelf.git
-cd Shelf
-npm install
-
-# Log in to Cloudflare
-npx wrangler login
-
-# Create D1 and KV (D1 name must be shelf)
-npx wrangler d1 create shelf
-npx wrangler kv namespace create KV
-
-# Set the IDs as environment variables, then deploy.
-# The deploy script generates the config, runs the migration, and deploys.
-export DEPLOY_D1_DATABASE_ID="your-d1-database-id"
-export DEPLOY_KV_NAMESPACE_ID="your-kv-namespace-id"
-npx wrangler secret put ADMIN_TOKEN
-npm run deploy
-```
-
-On Windows PowerShell, set the variables with
-`$env:DEPLOY_D1_DATABASE_ID="..."` and
-`$env:DEPLOY_KV_NAMESPACE_ID="..."` instead of `export`.
 
 ### Admin password
 
