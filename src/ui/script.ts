@@ -299,13 +299,13 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
           const isChecked = selectedSlugs.has(l.slug) ? 'checked' : '';
           const ttlBadge = l.expires_at
             ? (nowSec > l.expires_at
-              ? '<span class="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-400" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">' + escapeHtml(t.ttlExpired) + '</span>'
-              : '<span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">TTL · ' + escapeHtml(formatRemaining(l.expires_at, t)) + '</span>')
+              ? '<span class="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-600" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">' + escapeHtml(t.ttlExpired) + '</span>'
+              : '<span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">TTL · ' + escapeHtml(formatRemaining(l.expires_at, t)) + '</span>')
             : '';
           const badges = [
-            (l.has_password || l.password) ? '<span class="text-xs px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400">PWD</span>' : '',
+            (l.has_password || l.password) ? '<span class="text-xs px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-600">PWD</span>' : '',
             ttlBadge,
-            (l.geo_rules && l.geo_rules !== '{}') ? '<span class="text-xs px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">GEO</span>' : ''
+            (l.geo_rules && l.geo_rules !== '{}') ? '<span class="text-xs px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-600">GEO</span>' : ''
           ].join('');
 
           return '<div class="glass-panel border rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-emerald-500/50 transition shadow-md">' +
