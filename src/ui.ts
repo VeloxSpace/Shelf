@@ -165,10 +165,21 @@ ${ADMIN_CSS}  </style>
           <div>
             <label id="lblPwd" class="block opacity-75 mb-1"></label>
             <input id="linkPwd" type="text" class="w-full bg-black/35 border border-zinc-700/70 rounded-xl px-3 py-2 font-mono focus:outline-none focus:border-emerald-500" />
+            <label id="clearPwdRow" class="hidden mt-1.5 items-center gap-1.5 text-xs opacity-80 cursor-pointer select-none">
+              <input id="clearLinkPwd" type="checkbox" onchange="toggleClearPwd()" class="accent-rose-500 rounded cursor-pointer" />
+              <span id="lblClearPwd"></span>
+            </label>
           </div>
           <div>
             <label id="lblTtl" class="block opacity-75 mb-1"></label>
             <input id="ttlHours" type="number" min="1" class="w-full bg-black/35 border border-zinc-700/70 rounded-xl px-3 py-2 font-mono focus:outline-none focus:border-emerald-500" />
+            <div id="ttlStatusRow" class="hidden mt-1.5 items-center justify-between gap-2 text-xs">
+              <span id="ttlCurrentText" class="opacity-75 font-mono truncate"></span>
+              <label class="inline-flex items-center gap-1.5 opacity-80 cursor-pointer select-none shrink-0">
+                <input id="clearLinkTtl" type="checkbox" onchange="toggleClearTtl()" class="accent-amber-500 rounded cursor-pointer" />
+                <span id="lblClearTtl"></span>
+              </label>
+            </div>
           </div>
         </div>
         <div>
@@ -194,7 +205,7 @@ ${ADMIN_CSS}  </style>
     </div>
   </div>
 
-  <!-- 登录门禁：未验证 token 前遮住整个后台 -->
+  <!-- Login gate: cover the dashboard until token is verified -->
   <div id="loginGate" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(9,9,11,0.92); backdrop-filter: blur(8px);">
     <div class="glass-panel border rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center">
       <div class="w-14 h-14 mx-auto"><img src="/logo-light.svg" alt="Shelf" class="w-full h-full" /></div>

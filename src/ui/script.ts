@@ -45,10 +45,28 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       }
     }
 
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
     function formatDate(ts) {
       if (!ts) return '-';
       const d = new Date(ts * 1000);
       return d.toISOString().slice(0, 10);
+    }
+
+    function formatDateTime(ts) {
+      if (!ts) return '-';
+      const d = new Date(ts * 1000);
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+
+    function formatRemaining(expiresAt, t) {
+      const diff = expiresAt - Math.floor(Date.now() / 1000);
+      if (diff <= 0) return t.ttlExpired;
+      if (diff >= 86400) return Math.floor(diff / 86400) + t.ttlDay;
+      if (diff >= 3600) return Math.floor(diff / 3600) + t.ttlHour;
+      return Math.max(1, Math.floor(diff / 60)) + t.ttlMin;
     }
 
     function applyPreset(name) {
@@ -73,7 +91,12 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
     function applyCustomBg() {
       const url = document.getElementById('customBgUrl').value.trim();
       if (!url) return;
-      document.body.style.backgroundImage = "linear-gradient(rgba(9,9,11,0.65), rgba(9,9,11,0.75)), url('" + url.replace(/'/g, '%27') + "')";
+      const lower = url.toLowerCase();
+      if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+        return alert(i18n[lang].invalidUrl);
+      }
+      const safeCssUrl = Array.from(url).map(ch => [34, 39, 40, 41, 92].includes(ch.charCodeAt(0)) ? '%' + ch.charCodeAt(0).toString(16).toUpperCase() : ch).join('');
+      document.body.style.backgroundImage = "linear-gradient(rgba(9,9,11,0.65), rgba(9,9,11,0.75)), url('" + safeCssUrl + "')";
       document.body.style.backgroundSize = 'cover';
       localStorage.setItem('shelf_bg_url', url);
     }
@@ -117,7 +140,9 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       document.getElementById('lblSlug').textContent = t.lblSlug;
       document.getElementById('lblRemark').textContent = t.lblRemark;
       document.getElementById('lblPwd').textContent = t.lblPwd;
+      document.getElementById('lblClearPwd').textContent = t.clearPwd;
       document.getElementById('lblTtl').textContent = t.lblTtl;
+      document.getElementById('lblClearTtl').textContent = t.clearTtl;
       document.getElementById('lblGeo').textContent = t.lblGeo;
       document.getElementById('cancelFormBtn').textContent = t.cancel;
       document.getElementById('submitFormBtn').textContent = t.save;
@@ -265,15 +290,21 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
           return;
         }
 
+        const nowSec = Math.floor(Date.now() / 1000);
         grid.innerHTML = cachedLinks.map(l => {
           const safeSlug = escapeHtml(l.slug);
           const safeUrl = escapeHtml(l.target_url);
           const safeRemark = escapeHtml(l.remark || t.noRemark);
           const favicon = escapeHtml(getFaviconUrl(l.target_url));
           const isChecked = selectedSlugs.has(l.slug) ? 'checked' : '';
+          const ttlBadge = l.expires_at
+            ? (nowSec > l.expires_at
+              ? '<span class="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-400" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">' + escapeHtml(t.ttlExpired) + '</span>'
+              : '<span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">TTL · ' + escapeHtml(formatRemaining(l.expires_at, t)) + '</span>')
+            : '';
           const badges = [
-            l.password ? '<span class="text-xs px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400">PWD</span>' : '',
-            l.expires_at ? '<span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">TTL</span>' : '',
+            (l.has_password || l.password) ? '<span class="text-xs px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400">PWD</span>' : '',
+            ttlBadge,
             (l.geo_rules && l.geo_rules !== '{}') ? '<span class="text-xs px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">GEO</span>' : ''
           ].join('');
 
@@ -304,7 +335,7 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
             '</div>' +
             '<div class="text-sm opacity-60 truncate font-mono bg-black/20 px-2.5 py-2 rounded-lg">' + safeUrl + '</div>' +
             '<div class="flex items-center justify-between pt-1 border-t border-zinc-700/35 text-sm">' +
-              '<div class="flex items-center gap-2 opacity-75 font-mono">' +
+              '<div class="flex items-center gap-2 opacity-75 font-mono flex-wrap">' +
                 '<span>' + formatDate(l.created_at) + '</span>' +
                 badges +
               '</div>' +
@@ -320,6 +351,22 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       }
     }
 
+    function toggleClearPwd() {
+      const checked = document.getElementById('clearLinkPwd').checked;
+      const pwdInput = document.getElementById('linkPwd');
+      pwdInput.disabled = checked;
+      pwdInput.classList.toggle('opacity-50', checked);
+      if (checked) pwdInput.value = '';
+    }
+
+    function toggleClearTtl() {
+      const checked = document.getElementById('clearLinkTtl').checked;
+      const ttlInput = document.getElementById('ttlHours');
+      ttlInput.disabled = checked;
+      ttlInput.classList.toggle('opacity-50', checked);
+      if (checked) ttlInput.value = '';
+    }
+
     function openFormModal() {
       document.getElementById('editModeSlug').value = '';
       document.getElementById('formModalTitle').textContent = i18n[lang].createTitle;
@@ -329,6 +376,17 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       ['targetUrl', 'customSlug', 'remark', 'linkPwd', 'ttlHours', 'geoRules'].forEach(id => {
         document.getElementById(id).value = '';
       });
+      document.getElementById('linkPwd').placeholder = '';
+      document.getElementById('clearLinkPwd').checked = false;
+      toggleClearPwd();
+      const clearRow = document.getElementById('clearPwdRow');
+      clearRow.classList.add('hidden');
+      clearRow.classList.remove('flex');
+      document.getElementById('clearLinkTtl').checked = false;
+      toggleClearTtl();
+      const ttlRow = document.getElementById('ttlStatusRow');
+      ttlRow.classList.add('hidden');
+      ttlRow.classList.remove('flex');
       const modal = document.getElementById('formModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -345,8 +403,28 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       slugInput.disabled = true;
       slugInput.classList.add('opacity-50');
       document.getElementById('remark').value = item.remark || '';
-      document.getElementById('linkPwd').value = item.password || '';
+      const pwdInput = document.getElementById('linkPwd');
+      pwdInput.value = '';
+      const hasPwd = Boolean(item.has_password || item.password);
+      pwdInput.placeholder = hasPwd ? i18n[lang].pwdKeepPlaceholder : '';
+      document.getElementById('clearLinkPwd').checked = false;
+      toggleClearPwd();
+      const clearRow = document.getElementById('clearPwdRow');
+      clearRow.classList.toggle('hidden', !hasPwd);
+      clearRow.classList.toggle('flex', hasPwd);
       document.getElementById('ttlHours').value = '';
+      document.getElementById('clearLinkTtl').checked = false;
+      toggleClearTtl();
+      const ttlRow = document.getElementById('ttlStatusRow');
+      const hasTtl = Boolean(item.expires_at);
+      ttlRow.classList.toggle('hidden', !hasTtl);
+      ttlRow.classList.toggle('flex', hasTtl);
+      if (hasTtl) {
+        const t = i18n[lang];
+        const nowSec = Math.floor(Date.now() / 1000);
+        const statusLabel = nowSec > item.expires_at ? t.ttlExpired : t.ttlLeft + formatRemaining(item.expires_at, t);
+        document.getElementById('ttlCurrentText').textContent = statusLabel + ' (' + formatDateTime(item.expires_at) + ')';
+      }
       document.getElementById('geoRules').value = (item.geo_rules && item.geo_rules !== '{}') ? item.geo_rules : '';
 
       const modal = document.getElementById('formModal');
@@ -367,7 +445,9 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       const slug = document.getElementById('customSlug').value.trim();
       const remark = document.getElementById('remark').value.trim();
       const password = document.getElementById('linkPwd').value.trim();
+      const clear_password = document.getElementById('clearLinkPwd').checked;
       const ttl_hours = document.getElementById('ttlHours').value.trim();
+      const clear_ttl = document.getElementById('clearLinkTtl').checked;
       const geo_rules = document.getElementById('geoRules').value.trim();
 
       if (!target_url) return alert(t.invalidUrl);
@@ -376,7 +456,7 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
         if (editSlug) {
           await api('/api/links/' + encodeURIComponent(editSlug), {
             method: 'PUT',
-            body: JSON.stringify({ target_url, remark, password, ttl_hours, geo_rules })
+            body: JSON.stringify({ target_url, remark, password, clear_password, ttl_hours, clear_ttl, geo_rules })
           });
         } else {
           await api('/api/links', {
@@ -393,22 +473,30 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
 
     async function deleteLink(slug) {
       if (!confirm(i18n[lang].confirmDel)) return;
-      await api('/api/links/' + encodeURIComponent(slug), { method: 'DELETE' });
-      selectedSlugs.delete(slug);
-      updateBatchBtn();
-      loadLinks();
+      try {
+        await api('/api/links/' + encodeURIComponent(slug), { method: 'DELETE' });
+        selectedSlugs.delete(slug);
+        updateBatchBtn();
+        loadLinks();
+      } catch (e) {
+        alert(e.message);
+      }
     }
 
     async function batchDelete() {
       if (!selectedSlugs.size) return;
       if (!confirm(i18n[lang].confirmBatchDel)) return;
-      await api('/api/links/batch-delete', {
-        method: 'POST',
-        body: JSON.stringify({ slugs: Array.from(selectedSlugs) })
-      });
-      selectedSlugs.clear();
-      updateBatchBtn();
-      loadLinks();
+      try {
+        await api('/api/links/batch-delete', {
+          method: 'POST',
+          body: JSON.stringify({ slugs: Array.from(selectedSlugs) })
+        });
+        selectedSlugs.clear();
+        updateBatchBtn();
+        loadLinks();
+      } catch (e) {
+        alert(e.message);
+      }
     }
 
     let toastTimer;
@@ -420,10 +508,14 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
     }
 
-    function copyUrl(slug) {
+    async function copyUrl(slug) {
       const url = location.origin + '/' + slug;
-      navigator.clipboard.writeText(url);
-      showToast(i18n[lang].copied + url);
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast(i18n[lang].copied + url);
+      } catch {
+        prompt(i18n[lang].copied, url);
+      }
     }
 
     function showQr(slug) {
@@ -446,12 +538,18 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
     }
 
     async function exportBackup() {
-      const data = await api('/api/backup', { method: 'POST' });
-      const blob = new Blob([JSON.stringify(data.snapshot, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'shelf-links-backup-' + Date.now() + '.json';
-      a.click();
+      try {
+        const data = await api('/api/backup', { method: 'POST' });
+        const blob = new Blob([JSON.stringify(data.snapshot, null, 2)], { type: 'application/json' });
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = 'shelf-links-backup-' + Date.now() + '.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      } catch (e) {
+        alert(e.message);
+      }
     }
 
     async function importBackup(event) {
@@ -464,7 +562,7 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
           method: 'POST',
           body: JSON.stringify(json)
         });
-        alert(i18n[lang].importSuccess + res.imported);
+        alert(i18n[lang].importSuccess + (res.imported ?? 0) + i18n[lang].importSkipped + (res.skipped ?? 0));
         loadLinks();
       } catch (e) {
         alert('Import failed: ' + e.message);

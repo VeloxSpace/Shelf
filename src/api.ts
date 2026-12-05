@@ -49,16 +49,18 @@ async function normalizePasswordForStorage(password: string): Promise<string> {
   return hashLinkPassword(password);
 }
 
-// Simple KV-backed rate limiter (coarse, per-IP). Returns true when the request is allowed.
+// Simple KV-backed fixed-window rate limiter (coarse, per-IP). Returns true when allowed.
 async function checkRateLimit(
   kv: KVNamespace,
   key: string,
   limit: number,
   windowSeconds: number
 ): Promise<boolean> {
-  const count = Number((await kv.get(key)) || 0);
+  const bucket = Math.floor(Date.now() / (windowSeconds * 1000));
+  const bucketKey = `${key}:${bucket}`;
+  const count = Number((await kv.get(bucketKey)) || 0);
   if (count >= limit) return false;
-  await kv.put(key, String(count + 1), { expirationTtl: windowSeconds });
+  await kv.put(bucketKey, String(count + 1), { expirationTtl: Math.max(windowSeconds * 2, 60) });
   return true;
 }
 
@@ -68,7 +70,45 @@ function buildKvOptions(expiresAt: number | null, now: number): KVNamespacePutOp
   return ttl >= 60 ? { expirationTtl: ttl } : {};
 }
 
-// List short links (keyword search and sorting supported)
+// Parse and validate geo_rules (JSON string or plain object), ensuring 2-letter country codes and http(s):// targets.
+function parseGeoRules(
+  raw: unknown
+): { ok: true; parsed: Record<string, string>; json: string } | { ok: false; error: string } {
+  if (raw === undefined || raw === null || raw === '') {
+    return { ok: true, parsed: {}, json: '{}' };
+  }
+  let candidate: unknown = raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return { ok: true, parsed: {}, json: '{}' };
+    try {
+      candidate = JSON.parse(trimmed);
+    } catch {
+      return { ok: false, error: 'Invalid Geo-Routing JSON format' };
+    }
+  }
+  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+    return { ok: false, error: 'Invalid Geo-Routing JSON format' };
+  }
+  const parsed: Record<string, string> = {};
+  for (const [country, url] of Object.entries(candidate as Record<string, unknown>)) {
+    const code = country.trim().toUpperCase();
+    const target = String(url ?? '').trim();
+    if (!/^[A-Z]{2}$/.test(code)) {
+      return { ok: false, error: `Invalid Geo-Routing country code "${code}": must be 2 letters` };
+    }
+    if (!/^https?:\/\//i.test(target)) {
+      return { ok: false, error: `Invalid Geo-Routing URL for "${code}": must start with http:// or https://` };
+    }
+    parsed[code] = target;
+  }
+  return { ok: true, parsed, json: JSON.stringify(parsed) };
+}
+
+// List short links (keyword search and sorting supported; never expose password hashes)
+const LINK_LIST_COLUMNS =
+  "slug, target_url, remark, CASE WHEN password != '' THEN 1 ELSE 0 END AS has_password, geo_rules, expires_at, clicks, created_at";
+
 apiRoutes.get('/links', async (c) => {
   const q = c.req.query('q')?.trim();
   const sort = c.req.query('sort') || 'newest';
@@ -80,7 +120,7 @@ apiRoutes.get('/links', async (c) => {
   if (q) {
     const pattern = `%${q}%`;
     const { results } = await c.env.DB.prepare(
-      `SELECT * FROM links WHERE slug LIKE ? OR target_url LIKE ? OR remark LIKE ? ORDER BY ${orderBy} LIMIT 300`
+      `SELECT ${LINK_LIST_COLUMNS} FROM links WHERE slug LIKE ? OR target_url LIKE ? OR remark LIKE ? ORDER BY ${orderBy} LIMIT 300`
     )
       .bind(pattern, pattern, pattern)
       .all();
@@ -88,7 +128,7 @@ apiRoutes.get('/links', async (c) => {
   }
 
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM links ORDER BY ${orderBy} LIMIT 300`
+    `SELECT ${LINK_LIST_COLUMNS} FROM links ORDER BY ${orderBy} LIMIT 300`
   ).all();
   return c.json({ links: results });
 });
@@ -108,27 +148,26 @@ apiRoutes.post('/links', async (c) => {
   }
 
   const rawSlug = String(body.slug || '').trim();
-  if (rawSlug && !/^[a-zA-Z0-9_-]+$/.test(rawSlug)) {
-    return c.text('Slug can only contain letters, numbers, underscores, and hyphens', 400);
+  if (rawSlug && !/^[a-zA-Z0-9_-]{1,128}$/.test(rawSlug)) {
+    return c.text('Slug can only contain letters, numbers, underscores, and hyphens (max 128 chars)', 400);
   }
 
   const isCustom = Boolean(rawSlug);
   const remark = String(body.remark || '').trim();
   const password = await normalizePasswordForStorage(String(body.password || '').trim());
-  const ttlHours = body.ttl_hours ? Number(body.ttl_hours) : 0;
-  const now = Math.floor(Date.now() / 1000);
-  const expires_at = ttlHours > 0 ? now + Math.floor(ttlHours * 3600) : null;
-
-  let parsedGeo: Record<string, string> = {};
-  try {
-    if (body.geo_rules && String(body.geo_rules).trim()) {
-      parsedGeo = JSON.parse(String(body.geo_rules));
-    }
-  } catch {
-    return c.text('Invalid Geo-Routing JSON format', 400);
+  const rawTtl = body.ttl_hours === undefined || body.ttl_hours === null || String(body.ttl_hours).trim() === '' ? 0 : Number(body.ttl_hours);
+  if (!Number.isFinite(rawTtl) || rawTtl < 0) {
+    return c.text('Invalid TTL hours', 400);
   }
+  const now = Math.floor(Date.now() / 1000);
+  const expires_at = rawTtl > 0 ? now + Math.floor(rawTtl * 3600) : null;
 
-  const geoStr = JSON.stringify(parsedGeo);
+  const geoResult = parseGeoRules(body.geo_rules);
+  if (!geoResult.ok) {
+    return c.text(geoResult.error, 400);
+  }
+  const parsedGeo = geoResult.parsed;
+  const geoStr = geoResult.json;
   let finalSlug = '';
   const maxAttempts = isCustom ? 1 : 6;
 
@@ -178,9 +217,9 @@ apiRoutes.post('/links', async (c) => {
 // Edit an existing short link (preserve original created_at and clicks)
 apiRoutes.put('/links/:slug', async (c) => {
   const slug = c.req.param('slug');
-  const existing = await c.env.DB.prepare('SELECT created_at, expires_at FROM links WHERE slug = ?')
+  const existing = await c.env.DB.prepare('SELECT created_at, expires_at, password FROM links WHERE slug = ?')
     .bind(slug)
-    .first<{ created_at: number; expires_at: number | null }>();
+    .first<{ created_at: number; expires_at: number | null; password: string | null }>();
 
   if (!existing) {
     return c.text('Short link not found', 404);
@@ -193,27 +232,34 @@ apiRoutes.put('/links/:slug', async (c) => {
   }
 
   const remark = String(body.remark || '').trim();
-  const password = await normalizePasswordForStorage(String(body.password || '').trim());
-  const ttlHours = body.ttl_hours ? Number(body.ttl_hours) : 0;
+  const rawPassword = String(body.password || '').trim();
+  // If a new password is provided, it takes precedence over clear_password
+  const password = rawPassword
+    ? await normalizePasswordForStorage(rawPassword)
+    : body.clear_password
+      ? ''
+      : (existing.password || '');
+
+  const rawTtl = body.ttl_hours === undefined || body.ttl_hours === null || String(body.ttl_hours).trim() === '' ? 0 : Number(body.ttl_hours);
+  if (!Number.isFinite(rawTtl) || rawTtl < 0) {
+    return c.text('Invalid TTL hours', 400);
+  }
   const now = Math.floor(Date.now() / 1000);
   const expires_at =
-    body.clear_ttl ? null : ttlHours > 0 ? now + Math.floor(ttlHours * 3600) : (body.expires_at ?? existing.expires_at ?? null);
+    rawTtl > 0 ? now + Math.floor(rawTtl * 3600) : body.clear_ttl ? null : (body.expires_at ?? existing.expires_at ?? null);
 
-  let parsedGeo: Record<string, string> = {};
-  try {
-    if (body.geo_rules && String(body.geo_rules).trim()) {
-      parsedGeo = JSON.parse(String(body.geo_rules));
-    }
-  } catch {
-    return c.text('Invalid Geo-Routing JSON format', 400);
+  const geoResult = parseGeoRules(body.geo_rules);
+  if (!geoResult.ok) {
+    return c.text(geoResult.error, 400);
   }
+  const parsedGeo = geoResult.parsed;
 
   await c.env.DB.prepare(
     `UPDATE links
      SET target_url = ?, remark = ?, password = ?, geo_rules = ?, expires_at = ?
      WHERE slug = ?`
   )
-    .bind(target_url, remark, password, JSON.stringify(parsedGeo), expires_at, slug)
+    .bind(target_url, remark, password, geoResult.json, expires_at, slug)
     .run();
 
   const cachePayload: CachedLink = {
@@ -240,16 +286,23 @@ apiRoutes.delete('/links/:slug', async (c) => {
 
 apiRoutes.post('/links/batch-delete', async (c) => {
   const body = await c.req.json();
-  const slugs: string[] = Array.isArray(body.slugs) ? body.slugs.map(String) : [];
+  const slugs: string[] = Array.isArray(body.slugs)
+    ? Array.from(new Set(body.slugs.map((s: unknown) => String(s).trim()).filter(Boolean)))
+    : [];
   if (!slugs.length) return c.json({ ok: true, deleted: 0 });
 
-  const stmts: D1PreparedStatement[] = [];
-  for (const slug of slugs) {
-    stmts.push(c.env.DB.prepare('DELETE FROM links WHERE slug = ?').bind(slug));
-    stmts.push(c.env.DB.prepare('DELETE FROM click_logs WHERE slug = ?').bind(slug));
+  // Chunk in groups of 25 slugs (50 D1 statements per batch) to avoid D1 batch limits
+  const BATCH_SIZE = 25;
+  for (let i = 0; i < slugs.length; i += BATCH_SIZE) {
+    const chunk = slugs.slice(i, i + BATCH_SIZE);
+    const stmts: D1PreparedStatement[] = [];
+    for (const slug of chunk) {
+      stmts.push(c.env.DB.prepare('DELETE FROM links WHERE slug = ?').bind(slug));
+      stmts.push(c.env.DB.prepare('DELETE FROM click_logs WHERE slug = ?').bind(slug));
+    }
+    await c.env.DB.batch(stmts);
+    await Promise.all(chunk.map((s) => c.env.KV.delete(`link:${s}`)));
   }
-  await c.env.DB.batch(stmts);
-  await Promise.all(slugs.map((s) => c.env.KV.delete(`link:${s}`)));
 
   return c.json({ ok: true, deleted: slugs.length });
 });
@@ -285,22 +338,47 @@ apiRoutes.post('/import', async (c) => {
   const now = Math.floor(Date.now() / 1000);
 
   // Validate and normalize everything first (no I/O yet)
-  const valid: Array<{ slug: string; target_url: string; remark: string; password: string; geo_rules: string; expires_at: number | null; clicks: number; created_at: number }> = [];
+  const valid: Array<{
+    slug: string;
+    target_url: string;
+    remark: string;
+    password: string;
+    geo_rules: string;
+    parsedGeo: Record<string, string>;
+    expires_at: number | null;
+    clicks: number;
+    created_at: number;
+  }> = [];
   for (const item of items) {
     const slug = String(item.slug || '').trim();
     const target_url = String(item.target_url || '').trim();
-    if (!slug || !/^[a-zA-Z0-9_-]+$/.test(slug) || RESERVED_SLUGS.has(slug.toLowerCase())) continue;
+    if (!slug || !/^[a-zA-Z0-9_-]{1,128}$/.test(slug) || RESERVED_SLUGS.has(slug.toLowerCase())) continue;
     if (!/^https?:\/\//i.test(target_url)) continue;
+
+    const geoResult = parseGeoRules(item.geo_rules);
+    if (!geoResult.ok) continue;
 
     const remark = String(item.remark || '');
     const password = await normalizePasswordForStorage(String(item.password || ''));
-    const geo_rules = typeof item.geo_rules === 'string' ? item.geo_rules : JSON.stringify(item.geo_rules || {});
-    const expires_at = item.expires_at ? Number(item.expires_at) : null;
-    const clicks = item.clicks ? Number(item.clicks) : 0;
-    const created_at = item.created_at ? Number(item.created_at) : now;
-    valid.push({ slug, target_url, remark, password, geo_rules, expires_at, clicks, created_at });
+    const rawExp = item.expires_at !== undefined && item.expires_at !== null && item.expires_at !== '' ? Number(item.expires_at) : null;
+    const expires_at = rawExp !== null && Number.isFinite(rawExp) ? rawExp : null;
+    const rawClicks = item.clicks ? Number(item.clicks) : 0;
+    const clicks = Number.isFinite(rawClicks) && rawClicks >= 0 ? rawClicks : 0;
+    const rawCreated = item.created_at ? Number(item.created_at) : now;
+    const created_at = Number.isFinite(rawCreated) && rawCreated > 0 ? rawCreated : now;
+    valid.push({
+      slug,
+      target_url,
+      remark,
+      password,
+      geo_rules: geoResult.json,
+      parsedGeo: geoResult.parsed,
+      expires_at,
+      clicks,
+      created_at,
+    });
   }
-  if (!valid.length) return c.json({ ok: true, imported: 0 });
+  if (!valid.length) return c.json({ ok: true, imported: 0, skipped: items.length });
 
   // Batch-insert into D1 in chunks of 50
   const BATCH_SIZE = 50;
@@ -319,18 +397,18 @@ apiRoutes.post('/import', async (c) => {
     });
   }
 
-  // Refresh the KV redirect cache for newly inserted links, in parallel
+  // Refresh the KV redirect cache for newly inserted links, in parallel (using pre-validated geo_rules)
   await Promise.all(
     inserted.map((v) => {
       const cachePayload: CachedLink = {
         target_url: v.target_url,
         password: v.password,
-        geo_rules: JSON.parse(v.geo_rules || '{}'),
+        geo_rules: v.parsedGeo,
         expires_at: v.expires_at,
       };
       return c.env.KV.put(`link:${v.slug}`, JSON.stringify(cachePayload), buildKvOptions(v.expires_at, now));
     })
   );
 
-  return c.json({ ok: true, imported: inserted.length });
+  return c.json({ ok: true, imported: inserted.length, skipped: items.length - inserted.length });
 });

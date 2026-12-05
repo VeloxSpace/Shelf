@@ -10,7 +10,7 @@ Do not publish passwords, session secrets, D1 database IDs, or live Worker URLs 
 
 ## Deployment Requirements
 
-- Keep `PASSWORD` and `SESSION_SECRET` as Cloudflare Worker secrets. Never commit them, and never put real values in `.dev.vars` files that leave your machine.
-- The dashboard requires login; short links (`/<slug>`) are public redirects by design.
-- Bind the Worker to your own Cloudflare account and D1 database. Do not share account access or API tokens.
-- Keep the Worker runtime and D1 bindings managed through Cloudflare; Shelf itself has no npm dependencies or build step to patch.
+- Keep `ADMIN_TOKEN` as a Cloudflare Worker secret. Never commit it, and never put real values in `.dev.vars` files that leave your machine.
+- The dashboard API requires `ADMIN_TOKEN` authentication; short links (`/<slug>`) are public redirects by design (with optional per-link password gates).
+- Bind the Worker to your own Cloudflare account, D1 database, and KV namespace. Do not share account access or API tokens.
+- Keep the Worker runtime, D1/KV bindings, and npm dependencies up to date.

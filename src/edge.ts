@@ -62,9 +62,12 @@ function renderPasswordGate(slug: string, error = false): string {
 </html>`;
 }
 
+// Only allow valid slug characters so scanner probes (e.g. /.env, /wp-login.php) skip KV and D1
+const SLUG_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
+
 export async function handleEdgeRedirect(c: Context<{ Bindings: Bindings }>) {
   const slug = c.req.param('slug');
-  if (!slug || slug === 'favicon.ico' || slug === 'robots.txt') {
+  if (!slug || !SLUG_PATTERN.test(slug)) {
     return c.notFound();
   }
 

@@ -1,4 +1,4 @@
-export const ADMIN_SCRIPT_SETUP = `    // 注册 PWA Service Worker (仅注册，不拦截短链与接口请求)
+export const ADMIN_SCRIPT_SETUP = `    // Register PWA Service Worker (registration only; does not intercept short links or API requests)
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
     }

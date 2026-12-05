@@ -39,13 +39,22 @@ export const ADMIN_SCRIPT_I18N = `    const i18n = {
         lblSlug: '自定义短码 (留空生成7位随机码)',
         lblRemark: '备注',
         lblPwd: '访问密码 (可选)',
+        pwdKeepPlaceholder: '已设密码，留空保持不变',
+        clearPwd: '清除访问密码',
         lblTtl: '有效期 / 小时 (可选)',
+        clearTtl: '清除有效期',
+        ttlExpired: '已过期',
+        ttlLeft: '剩余 ',
+        ttlDay: '天',
+        ttlHour: '小时',
+        ttlMin: '分钟',
         lblGeo: '地理分流 JSON (可选, 如 {"US":"https://..."})',
         cancel: '取消',
         save: '保存并同步边缘',
         invalidUrl: '请输入有效的 http:// 或 https:// 链接',
         modalQr: '短链二维码: /',
-        importSuccess: '成功导入短链数量: '
+        importSuccess: '导入完成 — 成功: ',
+        importSkipped: '，跳过: '
       },
       en: {
         subtitle: 'Cloudflare Workers + D1 + KV Edge ShortLink Console',
@@ -87,13 +96,22 @@ export const ADMIN_SCRIPT_I18N = `    const i18n = {
         lblSlug: 'Custom Slug (blank = 7-char random)',
         lblRemark: 'Remark',
         lblPwd: 'Access Password (Optional)',
+        pwdKeepPlaceholder: 'Password set; leave blank to keep',
+        clearPwd: 'Clear password',
         lblTtl: 'TTL in Hours (Optional)',
+        clearTtl: 'Clear TTL',
+        ttlExpired: 'Expired',
+        ttlLeft: 'Left: ',
+        ttlDay: 'd',
+        ttlHour: 'h',
+        ttlMin: 'm',
         lblGeo: 'Geo-Routing JSON (e.g. {"US":"https://..."})',
         cancel: 'Cancel',
         save: 'Save & Sync Edge',
         invalidUrl: 'Please enter a valid http:// or https:// URL',
         modalQr: 'Short Link QR Code: /',
-        importSuccess: 'Successfully imported links: '
+        importSuccess: 'Import complete — Imported: ',
+        importSkipped: ', Skipped: '
       }
     };
 

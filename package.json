@@ -1,7 +1,7 @@
 {
   "name": "shelf",
   "version": "2.1.0",
-  "description": "Shelf — Serverless Edge ShortLink, Geo-Router & Analytics Engine on Cloudflare Workers + D1 + KV",
+  "description": "Shelf — Serverless Edge ShortLink & Geo-Router on Cloudflare Workers + D1 + KV",
   "private": true,
   "scripts": {
     "dev": "wrangler dev",
