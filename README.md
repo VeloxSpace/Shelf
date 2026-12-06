@@ -71,7 +71,7 @@ Two ways to deploy. Neither puts real IDs into the repo —
 `wrangler.toml` only has placeholders; the real IDs come from variables
 you set yourself.
 
-### Method 1: Git Integration (no Node.js needed)
+### Method 1: Git Integration
 
 1. Fork this repository to your own GitHub account.
 2. In the Cloudflare dashboard, create a **D1 database** named `shelf`
