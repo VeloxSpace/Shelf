@@ -35,35 +35,35 @@ ${ADMIN_CSS}  </style>
   <div class="relative z-10 max-w-6xl mx-auto space-y-5">
     <!-- Top brand bar and global controls -->
     <header class="glass-panel border rounded-2xl p-5 md:px-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <a href="/" class="flex items-center gap-3 group">
+      <div class="flex items-center justify-between min-w-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="/" class="flex items-center gap-3 group min-w-0">
             <img id="headerLogo" src="/logo.svg" alt="Shelf" class="w-12 h-12 shrink-0 group-hover:scale-105 transition" />
-            <div>
+            <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <h1 class="text-2xl font-bold tracking-tight" style="color: var(--accent)">Shelf</h1>
                 <span class="text-[11px] font-mono px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">EDGE</span>
               </div>
-              <p id="subtitle" class="text-sm opacity-70 mt-0.5"></p>
+              <p id="subtitle" class="text-sm opacity-70 mt-0.5 truncate"></p>
             </div>
           </a>
         </div>
       </div>
 
       <!-- Right-side tools: theme, language, import/export, Token -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="toggleThemeDrawer()" class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm flex items-center gap-1 transition cursor-pointer">
+      <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+        <button onclick="toggleThemeDrawer()" class="glass-panel border hover:opacity-80 rounded-lg px-3 py-2 text-sm flex items-center gap-1 whitespace-nowrap transition cursor-pointer">
           <span>🎨</span><span id="themeBtnText"></span>
         </button>
-        <button onclick="toggleLang()" class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm transition cursor-pointer">
+        <button onclick="toggleLang()" class="glass-panel border hover:opacity-80 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition cursor-pointer">
           🌐 EN / 中文
         </button>
-        <button id="exportBtn" onclick="exportBackup()" class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm transition cursor-pointer"></button>
-        <label class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm transition cursor-pointer">
+        <button id="exportBtn" onclick="exportBackup()" class="glass-panel border hover:opacity-80 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition cursor-pointer"></button>
+        <label class="glass-panel border hover:opacity-80 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition cursor-pointer">
           <span id="importBtnText"></span>
           <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
         </label>
-        <button onclick="logout()" class="glass-panel border hover:opacity-80 rounded-lg px-3.5 py-2 text-sm transition cursor-pointer">🚪 <span id="logoutBtnText"></span></button>
+        <button onclick="logout()" class="glass-panel border hover:opacity-80 rounded-lg px-3 py-2 text-sm inline-flex items-center gap-1 whitespace-nowrap transition cursor-pointer"><span>🚪</span><span id="logoutBtnText"></span></button>
       </div>
     </header>
 
@@ -72,17 +72,17 @@ ${ADMIN_CSS}  </style>
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-2">
           <span id="labelPreset" class="text-sm opacity-75"></span>
-          <button onclick="applyPreset('obsidian')" class="px-3 py-1.5 rounded text-sm bg-zinc-900 text-emerald-400 border border-zinc-700 cursor-pointer">Obsidian 暗夜</button>
-          <button onclick="applyPreset('cyber')" class="px-3 py-1.5 rounded text-sm bg-slate-900 text-cyan-400 border border-slate-700 cursor-pointer">Cyber 深海</button>
-          <button onclick="applyPreset('matrix')" class="px-3 py-1.5 rounded text-sm bg-black text-green-400 border border-green-900 cursor-pointer">Matrix 矩阵</button>
-          <button onclick="applyPreset('light')" class="px-3 py-1.5 rounded text-sm bg-zinc-100 text-zinc-900 border border-zinc-300 cursor-pointer">Titanium 钛白</button>
+          <button data-preset="obsidian" onclick="applyPreset('obsidian')" class="px-3 py-1.5 rounded text-sm bg-zinc-900 text-emerald-400 border border-zinc-700 transition cursor-pointer">Obsidian 暗夜</button>
+          <button data-preset="cyber" onclick="applyPreset('cyber')" class="px-3 py-1.5 rounded text-sm bg-slate-900 text-cyan-400 border border-slate-700 transition cursor-pointer">Cyber 深海</button>
+          <button data-preset="matrix" onclick="applyPreset('matrix')" class="px-3 py-1.5 rounded text-sm bg-black text-green-400 border border-green-900 transition cursor-pointer">Matrix 矩阵</button>
+          <button data-preset="light" onclick="applyPreset('light')" class="px-3 py-1.5 rounded text-sm bg-zinc-100 text-zinc-900 border border-zinc-300 transition cursor-pointer">Titanium 钛白</button>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span id="labelPattern" class="text-sm opacity-75"></span>
-          <button onclick="applyPattern('bg-pattern-grid')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 cursor-pointer">Grid 网格</button>
-          <button onclick="applyPattern('bg-pattern-dots')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 cursor-pointer">Dots 点阵</button>
-          <button onclick="applyPattern('bg-pattern-aurora')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 cursor-pointer">Aurora 极光</button>
-          <button onclick="applyPattern('')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 cursor-pointer">Clean 纯净</button>
+          <button data-pattern="bg-pattern-grid" onclick="applyPattern('bg-pattern-grid')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 transition cursor-pointer">Grid 网格</button>
+          <button data-pattern="bg-pattern-dots" onclick="applyPattern('bg-pattern-dots')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 transition cursor-pointer">Dots 点阵</button>
+          <button data-pattern="bg-pattern-aurora" onclick="applyPattern('bg-pattern-aurora')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 transition cursor-pointer">Aurora 极光</button>
+          <button data-pattern="" onclick="applyPattern('')" class="px-3 py-1.5 rounded text-sm border border-zinc-600/50 transition cursor-pointer">Clean 纯净</button>
         </div>
       </div>
       <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-zinc-700/40">
@@ -120,7 +120,7 @@ ${ADMIN_CSS}  </style>
   </div>
 
   <!-- Footer: copyright + social links -->
-  <footer class="max-w-6xl mx-auto px-6 py-6 mt-8 border-t border-zinc-700/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
+  <footer class="relative z-10 max-w-6xl mx-auto px-6 py-6 mt-8 border-t border-zinc-700/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
     <div class="flex items-center gap-2">
       <img id="footerLogo" src="/logo.svg" alt="Shelf" class="w-5 h-5 rounded" />
       <span>Copyright © 2026 Velox | All rights reserved.</span>

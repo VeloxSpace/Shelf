@@ -71,4 +71,12 @@ export const ADMIN_CSS = `    :root {
     .back-to-top:hover {
       filter: brightness(1.1);
     }
+    .badge-expired { background-color: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .badge-ttl     { background-color: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .badge-pwd     { background-color: rgba(244, 63, 94, 0.18); color: #fb7185; }
+    .badge-geo     { background-color: rgba(99, 102, 241, 0.18); color: #a5b4fc; }
+    [data-theme="light"] .badge-expired { color: #dc2626; }
+    [data-theme="light"] .badge-ttl     { color: #b45309; }
+    [data-theme="light"] .badge-pwd     { color: #e11d48; }
+    [data-theme="light"] .badge-geo     { color: #4f46e5; }
 `;

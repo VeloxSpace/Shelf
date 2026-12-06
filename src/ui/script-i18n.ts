@@ -54,7 +54,8 @@ export const ADMIN_SCRIPT_I18N = `    const i18n = {
         invalidUrl: '请输入有效的 http:// 或 https:// 链接',
         modalQr: '短链二维码: /',
         importSuccess: '导入完成 — 成功: ',
-        importSkipped: '，跳过: '
+        importSkipped: '，跳过: ',
+        importFailed: '导入失败: '
       },
       en: {
         subtitle: 'Cloudflare Workers + D1 + KV Edge ShortLink Console',
@@ -111,7 +112,8 @@ export const ADMIN_SCRIPT_I18N = `    const i18n = {
         invalidUrl: 'Please enter a valid http:// or https:// URL',
         modalQr: 'Short Link QR Code: /',
         importSuccess: 'Import complete — Imported: ',
-        importSkipped: ', Skipped: '
+        importSkipped: ', Skipped: ',
+        importFailed: 'Import failed: '
       }
     };
 

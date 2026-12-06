@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { bearerAuth } from 'hono/bearer-auth';
+import { HTTPException } from 'hono/http-exception';
 import { apiRoutes } from './api';
 import { handleEdgeRedirect } from './edge';
 import { renderAdminUI } from './ui';
@@ -14,6 +15,15 @@ export type Bindings = {
 };
 
 const app = new Hono<{ Bindings: Bindings }>();
+
+// Catch unexpected runtime errors so logs capture the stack instead of surfacing raw 1101s
+app.onError((err, c) => {
+  if (err instanceof HTTPException) {
+    return err.getResponse();
+  }
+  console.error('[shelf] unhandled worker error:', err);
+  return c.text('Internal Server Error', 500);
+});
 
 // Public landing page (home)
 app.get('/', (c) => c.html(renderLandingPage()));

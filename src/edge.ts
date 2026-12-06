@@ -48,10 +48,10 @@ function renderPasswordGate(slug: string, error = false): string {
   <form method="POST" action="/${safeSlug}" class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
     <div class="flex items-center gap-2.5 text-emerald-400 font-bold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-      <span>Protected Link (/${safeSlug})</span>
+      <span>Protected Link / 受保护链接 (/${safeSlug})</span>
     </div>
-    <p class="text-xs text-zinc-400">This Shelf link is password-protected. Enter password to unlock.</p>
-    ${error ? '<p class="text-xs text-red-400">Invalid password. Access denied.</p>' : ''}
+    <p class="text-xs text-zinc-400">This link is password-protected. Enter password to unlock. / 此链接受密码保护，请输入密码解锁。</p>
+    ${error ? '<p class="text-xs text-red-400">Invalid password. Access denied. / 密码错误，拒绝访问。</p>' : ''}
     <input type="password" name="pwd" required autofocus placeholder="Enter Password / 输入访问密码"
       class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
     <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-lg py-2 text-sm transition cursor-pointer">

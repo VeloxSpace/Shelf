@@ -69,12 +69,24 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       return Math.max(1, Math.floor(diff / 60)) + t.ttlMin;
     }
 
+    function updateActiveSelector(attr, activeValue) {
+      document.querySelectorAll('#themeDrawer [' + attr + ']').forEach(btn => {
+        const isActive = activeValue !== null && btn.getAttribute(attr) === activeValue;
+        btn.style.boxShadow = isActive ? '0 0 0 2px var(--accent)' : '';
+        btn.classList.toggle('font-bold', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+      });
+    }
+
     function applyPreset(name) {
-      const p = presets[name] || presets.obsidian;
+      const activeName = presets[name] ? name : 'obsidian';
+      const p = presets[activeName];
       Object.entries(p).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
-      localStorage.setItem('shelf_preset', name);
+      document.documentElement.setAttribute('data-theme', activeName);
+      localStorage.setItem('shelf_preset', activeName);
+      updateActiveSelector('data-preset', activeName);
       // Logo follows the theme: dark S on the light theme, light S on dark themes
-      const logoSrc = name === 'light' ? '/logo.svg' : '/logo-light.svg';
+      const logoSrc = activeName === 'light' ? '/logo.svg' : '/logo-light.svg';
       const headerLogo = document.getElementById('headerLogo');
       if (headerLogo) headerLogo.src = logoSrc;
       const footerLogo = document.getElementById('footerLogo');
@@ -82,10 +94,12 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
     }
 
     function applyPattern(cls) {
+      const normalized = cls || '';
       const body = document.getElementById('appBody');
       body.classList.remove('bg-pattern-grid', 'bg-pattern-dots', 'bg-pattern-aurora');
-      if (cls) body.classList.add(cls);
-      localStorage.setItem('shelf_pattern', cls);
+      if (normalized) body.classList.add(normalized);
+      localStorage.setItem('shelf_pattern', normalized);
+      updateActiveSelector('data-pattern', normalized);
     }
 
     function applyCustomBg() {
@@ -99,6 +113,7 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       document.body.style.backgroundImage = "linear-gradient(rgba(9,9,11,0.65), rgba(9,9,11,0.75)), url('" + safeCssUrl + "')";
       document.body.style.backgroundSize = 'cover';
       localStorage.setItem('shelf_bg_url', url);
+      updateActiveSelector('data-pattern', null);
     }
 
     function clearCustomBg() {
@@ -215,9 +230,16 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
 
     let searchTimer;
     let searchTyped = false;
+    let searchInternalClear = false;
     function debounceSearch() {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(loadLinks, 280);
+    }
+
+    function handleSearchInput() {
+      const el = document.getElementById('linkSearch');
+      searchTyped = Boolean(el && el.value.trim());
+      debounceSearch();
     }
 
     // Mount the search input only after login. Before login there is no
@@ -227,10 +249,26 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
       if (document.getElementById('linkSearch')) return;
       const slot = document.getElementById('searchSlot');
       if (!slot) return;
-      slot.innerHTML = '<input id="linkSearch" name="link_search" type="search" autocomplete="off" oninput="debounceSearch()" class="bg-black/30 border border-zinc-700/60 rounded-xl px-4 py-2.5 text-sm w-full sm:w-64 focus:outline-none focus:border-emerald-500" />';
+      slot.innerHTML = '<input id="linkSearch" name="link_search" type="search" autocomplete="off" oninput="handleSearchInput()" onsearch="handleSearchInput()" class="bg-black/30 border border-zinc-700/60 rounded-xl px-4 py-2.5 text-sm w-full sm:w-64 focus:outline-none focus:border-emerald-500" />';
       const el = document.getElementById('linkSearch');
       el.placeholder = i18n[lang].searchPlaceholder;
-      el.addEventListener('keydown', () => { searchTyped = true; });
+      // Trigger filtering even when a script clears el.value = '' without dispatching an input event
+      const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      if (desc && desc.get && desc.set) {
+        Object.defineProperty(el, 'value', {
+          configurable: true,
+          get() { return desc.get.call(this); },
+          set(v) {
+            const prev = desc.get.call(this);
+            const nextVal = String(v ?? '');
+            desc.set.call(this, v);
+            if (!searchInternalClear && prev !== nextVal && nextVal === '') {
+              searchTyped = false;
+              debounceSearch();
+            }
+          }
+        });
+      }
     }
 
     // Unmount the search input on logout, restoring the logged-out state.
@@ -278,7 +316,11 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
         // The search box is only mounted after login; guard the logged-out state.
         // If the box has text but the user never typed (browser autofill),
         // clear it so the list is not wrongly filtered to zero.
-        if (searchEl && searchEl.value.trim() && !searchTyped) searchEl.value = '';
+        if (searchEl && searchEl.value.trim() && !searchTyped) {
+          searchInternalClear = true;
+          searchEl.value = '';
+          searchInternalClear = false;
+        }
         const q = searchEl ? encodeURIComponent(searchEl.value.trim()) : '';
         const sort = encodeURIComponent(document.getElementById('sortSelect').value);
         const data = await api('/api/links?sort=' + sort + (q ? '&q=' + q : ''));
@@ -299,13 +341,13 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
           const isChecked = selectedSlugs.has(l.slug) ? 'checked' : '';
           const ttlBadge = l.expires_at
             ? (nowSec > l.expires_at
-              ? '<span class="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-600" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">' + escapeHtml(t.ttlExpired) + '</span>'
-              : '<span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">TTL · ' + escapeHtml(formatRemaining(l.expires_at, t)) + '</span>')
+              ? '<span class="text-xs px-1.5 py-0.5 rounded badge-expired" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">' + escapeHtml(t.ttlExpired) + '</span>'
+              : '<span class="text-xs px-1.5 py-0.5 rounded badge-ttl" title="' + escapeHtml(formatDateTime(l.expires_at)) + '">TTL · ' + escapeHtml(formatRemaining(l.expires_at, t)) + '</span>')
             : '';
           const badges = [
-            (l.has_password || l.password) ? '<span class="text-xs px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-600">PWD</span>' : '',
+            (l.has_password || l.password) ? '<span class="text-xs px-1.5 py-0.5 rounded badge-pwd">PWD</span>' : '',
             ttlBadge,
-            (l.geo_rules && l.geo_rules !== '{}') ? '<span class="text-xs px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-600">GEO</span>' : ''
+            (l.geo_rules && l.geo_rules !== '{}') ? '<span class="text-xs px-1.5 py-0.5 rounded badge-geo">GEO</span>' : ''
           ].join('');
 
           return '<div class="glass-panel border rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-emerald-500/50 transition shadow-md">' +
@@ -565,7 +607,7 @@ export const ADMIN_SCRIPT_CORE = `    let lang = localStorage.getItem('shelf_lan
         alert(i18n[lang].importSuccess + (res.imported ?? 0) + i18n[lang].importSkipped + (res.skipped ?? 0));
         loadLinks();
       } catch (e) {
-        alert('Import failed: ' + e.message);
+        alert(i18n[lang].importFailed + e.message);
         // Refresh anyway so any links that did land before the failure show up
         loadLinks();
       } finally {
