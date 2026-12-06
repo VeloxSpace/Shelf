@@ -67,11 +67,11 @@ Shelf is engineered from the ground up to run 100% on **Cloudflare's Global Edge
 
 ## 🚀 Deployment
 
-Deploy with Git Integration. No real IDs go into the repo —
+Two ways to deploy. Neither puts real IDs into the repo —
 `wrangler.toml` only has placeholders; the real IDs come from variables
 you set yourself.
 
-### Git Integration (no Node.js needed)
+### Method 1: Git Integration (no Node.js needed)
 
 1. Fork this repository to your own GitHub account.
 2. In the Cloudflare dashboard, create a **D1 database** named `shelf`
@@ -95,6 +95,40 @@ you set yourself.
    If they are missing, add them manually: **Add binding → D1
    database → `DB` → `shelf`**, and **Add binding → KV namespace →
    `KV` → `shelf`**.
+
+### Method 2: Wrangler CLI (Node.js 18+)
+
+```bash
+git clone https://github.com/VeloxSpace/Shelf.git
+cd Shelf
+npm install
+npx wrangler login
+
+# Create D1 database and KV namespace, then copy the returned IDs
+npx wrangler d1 create shelf
+npx wrangler kv namespace create KV
+
+# Set the IDs (macOS / Linux)
+export DEPLOY_D1_DATABASE_ID="your-d1-database-id"
+export DEPLOY_KV_NAMESPACE_ID="your-kv-namespace-id"
+
+# First deploy: generates wrangler.deploy.toml, applies D1 migrations, and deploys the Worker
+npm run deploy
+
+# Upload ADMIN_TOKEN after the Worker exists (letters and digits only)
+npx wrangler secret put ADMIN_TOKEN --config wrangler.deploy.toml
+```
+
+On Windows PowerShell, set the variables before `npm run deploy`:
+
+```powershell
+$env:DEPLOY_D1_DATABASE_ID="your-d1-database-id"
+$env:DEPLOY_KV_NAMESPACE_ID="your-kv-namespace-id"
+npm run deploy
+npx wrangler secret put ADMIN_TOKEN --config wrangler.deploy.toml
+```
+
+> **Note:** If you deploy on a Cloudflare account that has not previously used Workers and the default `*.workers.dev` URL returns **Error 1101** with `0` invocations in metrics, attach a custom domain under **Workers & Pages → `shelf` → Domains** — requests through the custom domain will work immediately.
 
 ### Admin password
 
